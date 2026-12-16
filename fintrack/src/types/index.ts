@@ -21,7 +21,17 @@ export interface Category {
   id: string;
   name: string;
   type: CategoryType;
+  icon: string | null; // nama ikon (DATABASE_DESIGN §4.3)
+  color: string | null; // token/hex warna
   isSystem: boolean;
+}
+
+// Data kategori dari form (isSystem selalu false untuk kategori buatan pengguna).
+export interface CategoryInput {
+  name: string;
+  type: CategoryType;
+  icon: string | null;
+  color: string | null;
 }
 
 export interface Transaction {
@@ -50,6 +60,13 @@ export interface TransactionInput {
   toWalletId: string | null;
   categoryId: string | null;
   description: string | null;
+}
+
+// Data wallet dari form (currency & archived diset layer data, bukan form).
+export interface WalletInput {
+  name: string;
+  type: WalletType;
+  openingBalance: number;
 }
 
 export interface WalletWithBalance extends Wallet {

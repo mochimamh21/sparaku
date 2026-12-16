@@ -1,20 +1,29 @@
 import type {
   CashFlowPoint,
   Category,
+  CategoryInput,
   DashboardSummary,
   Transaction,
   TransactionInput,
   TransactionView,
   Wallet,
+  WalletInput,
   WalletWithBalance,
 } from "@/types";
-import { currentMonthRange, lastMonths } from "@/utils/date";
+import { currentMonthRange, lastMonths, todayJakarta } from "@/utils/date";
 import {
   computePeriodSummary,
   computeTotalBalance,
   computeWalletBalance,
 } from "./balance";
-import { categories, newTransactionId, transactions, wallets } from "./fixtures";
+import {
+  categories,
+  newCategoryId,
+  newTransactionId,
+  newWalletId,
+  transactions,
+  wallets,
+} from "./fixtures";
 
 /*
   Service layer — satu-satunya pintu data untuk UI (FRONTEND §5 feature/service
@@ -57,6 +66,31 @@ export async function getWallets(): Promise<WalletWithBalance[]> {
     .map((w) => ({ ...w, balance: computeWalletBalance(w, transactions) }));
 }
 
+export async function getWalletForEdit(id: string): Promise<Wallet | null> {
+  return wallets.find((w) => w.id === id && !w.archived) ?? null;
+}
+
+export async function createWallet(input: WalletInput): Promise<void> {
+  wallets.push({
+    id: newWalletId(),
+    currency: "IDR",
+    archived: false,
+    createdAt: todayJakarta(),
+    ...input,
+  });
+}
+
+export async function updateWallet(id: string, input: WalletInput): Promise<void> {
+  const i = wallets.findIndex((w) => w.id === id && !w.archived);
+  if (i !== -1) wallets[i] = { ...wallets[i], ...input };
+}
+
+// Arsip = soft delete untuk wallet: dikecualikan dari saldo & daftar aktif.
+export async function archiveWallet(id: string): Promise<void> {
+  const w = wallets.find((w) => w.id === id);
+  if (w) w.archived = true;
+}
+
 export async function getTransactions(): Promise<TransactionView[]> {
   return activeSorted().map(toView);
 }
@@ -76,6 +110,41 @@ export async function getWalletOptions(): Promise<Wallet[]> {
 
 export async function getCategoryOptions(): Promise<Category[]> {
   return categories.slice();
+}
+
+// Daftar kategori untuk halaman Kategori: income dulu, lalu urut nama.
+export async function getCategories(): Promise<Category[]> {
+  return categories
+    .slice()
+    .sort(
+      (a, b) =>
+        a.type.localeCompare(b.type) || a.name.localeCompare(b.name, "id"),
+    );
+}
+
+export async function getCategoryForEdit(id: string): Promise<Category | null> {
+  return categories.find((c) => c.id === id) ?? null;
+}
+
+export async function createCategory(input: CategoryInput): Promise<void> {
+  categories.push({ id: newCategoryId(), isSystem: false, ...input });
+}
+
+// Hanya kategori buatan pengguna yang bisa diubah (DATABASE_DESIGN §4.3).
+export async function updateCategory(id: string, input: CategoryInput): Promise<void> {
+  const i = categories.findIndex((c) => c.id === id && !c.isSystem);
+  if (i !== -1) categories[i] = { ...categories[i], ...input };
+}
+
+// Hapus kategori pengguna; transaksi yang memakainya jadi tanpa kategori
+// (keputusan #3: income/expense boleh tanpa kategori) — seperti FK on delete set null.
+export async function deleteCategory(id: string): Promise<void> {
+  const i = categories.findIndex((c) => c.id === id && !c.isSystem);
+  if (i === -1) return;
+  categories.splice(i, 1);
+  for (const t of transactions) {
+    if (t.categoryId === id) t.categoryId = null;
+  }
 }
 
 export async function createTransaction(input: TransactionInput): Promise<void> {

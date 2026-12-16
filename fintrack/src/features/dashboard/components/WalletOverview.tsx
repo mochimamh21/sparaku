@@ -1,21 +1,7 @@
-import { Landmark, PiggyBank, Smartphone, Wallet, type LucideIcon } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { MoneyDisplay } from "@/components/shared/MoneyDisplay";
-import type { WalletType, WalletWithBalance } from "@/types";
-
-const TYPE_LABEL: Record<WalletType, string> = {
-  CASH: "Tunai",
-  BANK: "Bank",
-  E_WALLET: "E-Wallet",
-  OTHER: "Lainnya",
-};
-
-const TYPE_ICON: Record<WalletType, LucideIcon> = {
-  CASH: Wallet,
-  BANK: Landmark,
-  E_WALLET: Smartphone,
-  OTHER: PiggyBank,
-};
+import { TYPE_ICON, TYPE_LABEL } from "@/features/wallets/wallet-meta";
+import type { WalletWithBalance } from "@/types";
 
 export function WalletOverview({ wallets }: { wallets: WalletWithBalance[] }) {
   return (

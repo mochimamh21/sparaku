@@ -1,0 +1,86 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState, useState } from "react";
+import { Button, buttonClass } from "@/components/ui/Button";
+import { saveWallet, type WalletFormState } from "@/features/wallets/actions";
+import { TYPE_LABEL, WALLET_TYPES } from "@/features/wallets/wallet-meta";
+import type { Wallet, WalletType } from "@/types";
+import { cn } from "@/utils/cn";
+
+const field =
+  "w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-primary";
+const labelCls = "mb-1 block text-sm font-medium text-ink";
+const errCls = "mt-1 text-xs text-expense";
+
+export function WalletForm({ wallet }: { wallet?: Wallet }) {
+  const [state, action, pending] = useActionState<WalletFormState, FormData>(
+    saveWallet,
+    {},
+  );
+  const [type, setType] = useState<WalletType>(wallet?.type ?? "CASH");
+  const err = state.fieldErrors ?? {};
+
+  return (
+    <form action={action} className="space-y-5">
+      {wallet && <input type="hidden" name="id" value={wallet.id} />}
+      <input type="hidden" name="type" value={type} />
+
+      <div>
+        <label className={labelCls} htmlFor="name">Nama wallet</label>
+        <input
+          id="name"
+          name="name"
+          type="text"
+          defaultValue={wallet?.name ?? ""}
+          placeholder="mis. BCA, Dompet Tunai"
+          className={field}
+        />
+        {err.name && <p className={errCls}>{err.name}</p>}
+      </div>
+
+      <div>
+        <span className={labelCls}>Jenis</span>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {WALLET_TYPES.map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setType(t)}
+              className={cn(
+                "rounded-lg border px-3 py-2 text-sm font-semibold transition",
+                type === t
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-border bg-surface text-ink-soft hover:bg-background",
+              )}
+            >
+              {TYPE_LABEL[t]}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <label className={labelCls} htmlFor="openingBalance">Saldo awal (Rp)</label>
+        <input
+          id="openingBalance"
+          name="openingBalance"
+          type="number"
+          min="0"
+          step="1"
+          inputMode="numeric"
+          defaultValue={wallet?.openingBalance ?? 0}
+          className={field}
+        />
+        {err.openingBalance && <p className={errCls}>{err.openingBalance}</p>}
+      </div>
+
+      <div className="flex items-center gap-2 pt-2">
+        <Button type="submit" disabled={pending}>
+          {pending ? "Menyimpan…" : "Simpan"}
+        </Button>
+        <Link href="/wallets" className={buttonClass("ghost")}>Batal</Link>
+      </div>
+    </form>
+  );
+}

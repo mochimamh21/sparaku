@@ -14,14 +14,14 @@ export const wallets: Wallet[] = [
 ];
 
 export const categories: Category[] = [
-  { id: "c-gaji", name: "Gaji", type: "INCOME", isSystem: true },
-  { id: "c-bonus", name: "Bonus", type: "INCOME", isSystem: true },
-  { id: "c-lain-in", name: "Pemasukan Lain", type: "INCOME", isSystem: true },
-  { id: "c-makan", name: "Makanan & Minuman", type: "EXPENSE", isSystem: true },
-  { id: "c-transport", name: "Transportasi", type: "EXPENSE", isSystem: true },
-  { id: "c-tagihan", name: "Tagihan", type: "EXPENSE", isSystem: true },
-  { id: "c-belanja", name: "Belanja", type: "EXPENSE", isSystem: true },
-  { id: "c-hiburan", name: "Hiburan", type: "EXPENSE", isSystem: false },
+  { id: "c-gaji", name: "Gaji", type: "INCOME", icon: "banknote", color: "#16a36a", isSystem: true },
+  { id: "c-bonus", name: "Bonus", type: "INCOME", icon: "gift", color: "#2563eb", isSystem: true },
+  { id: "c-lain-in", name: "Pemasukan Lain", type: "INCOME", icon: "plus-circle", color: "#64748b", isSystem: true },
+  { id: "c-makan", name: "Makanan & Minuman", type: "EXPENSE", icon: "utensils", color: "#f97316", isSystem: true },
+  { id: "c-transport", name: "Transportasi", type: "EXPENSE", icon: "car", color: "#2563eb", isSystem: true },
+  { id: "c-tagihan", name: "Tagihan", type: "EXPENSE", icon: "receipt", color: "#dc2626", isSystem: true },
+  { id: "c-belanja", name: "Belanja", type: "EXPENSE", icon: "shopping-bag", color: "#f59e0b", isSystem: true },
+  { id: "c-hiburan", name: "Hiburan", type: "EXPENSE", icon: "film", color: "#8b5cf6", isSystem: false },
 ];
 
 let seq = 0;
@@ -30,6 +30,12 @@ const nextId = () => `t-${String(++seq).padStart(3, "0")}`;
 // ID transaksi baru dari form. Melanjutkan seq agar tetap urut setelah seed,
 // sehingga tie-break "terbaru dulu" pada tanggal sama tetap benar.
 export const newTransactionId = nextId;
+
+let wseq = 0;
+export const newWalletId = () => `w-new-${++wseq}`;
+
+let cseq = 0;
+export const newCategoryId = () => `c-new-${++cseq}`;
 
 const income = (monthsAgo: number, day: number, amount: number, walletId: string, categoryId: string, description: string): Transaction => ({
   id: nextId(), type: "INCOME", amount, transactionDate: isoMonthsAgo(monthsAgo, day),

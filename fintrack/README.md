@@ -14,13 +14,16 @@ contoh in-memory supaya UI bisa dibangun dan dinilai lebih dulu. Yang sudah jadi
   diverging, tanpa dependensi), dan **empty-state** saat belum ada transaksi.
 - Halaman **Transaksi**: daftar penuh, tambah/ubah/hapus (soft delete) untuk
   income, expense, dan transfer, dengan validasi dasar di Server Action.
-- Halaman **Wallet**: saldo per wallet + total.
-- Logika saldo terpusat di `src/lib/data/balance.ts`; mutasi + saldo punya
-  self-check (`balance.check.ts`, `mutations.check.ts`).
+- Halaman **Wallet**: saldo per wallet + total, serta tambah/ubah/arsip wallet.
+- Halaman **Kategori**: kelola kategori income/expense (ikon + warna); kategori
+  sistem dibedakan dan tak dapat diubah/hapus pengguna.
+- Logika saldo terpusat di `src/lib/data/balance.ts`; setiap mutasi punya
+  self-check (`balance`, `mutations`, `wallet-mutations`, `category-mutations`,
+  `charts`).
 
-Belum dibangun: kategori, budget, laporan; form wallet (buat/arsip); tooltip
-chart kaya + rentang waktu interaktif; konfirmasi saldo negatif (keputusan #7);
-dan auth. Item menu yang belum siap ditampilkan sebagai "Segera".
+Belum dibangun: filter & detail transaksi; budget; laporan; tooltip chart kaya +
+rentang waktu interaktif; konfirmasi saldo negatif (keputusan #7); dan auth.
+Item menu yang belum siap ditampilkan sebagai "Segera".
 
 ## Menjalankan
 
