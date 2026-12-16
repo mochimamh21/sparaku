@@ -1,0 +1,78 @@
+// Model domain FinTrack. Dicocokkan dengan DATABASE_DESIGN.md §4:
+// enum, nullability, dan aturan bentuk data transaksi per jenis.
+
+export type WalletType = "CASH" | "BANK" | "E_WALLET" | "OTHER";
+export type TransactionType = "INCOME" | "EXPENSE" | "TRANSFER";
+export type CategoryType = "INCOME" | "EXPENSE";
+
+export interface Wallet {
+  id: string;
+  name: string;
+  type: WalletType;
+  // shortcut: IDR dipakai sebagai number rupiah utuh di layer dummy. Layer
+  // Supabase nanti memakai numeric(14,2) dan decimal string (API_CONTRACT §Wallets).
+  openingBalance: number;
+  currency: "IDR";
+  archived: boolean;
+  createdAt: string; // ISO
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  type: CategoryType;
+  isSystem: boolean;
+}
+
+export interface Transaction {
+  id: string;
+  type: TransactionType;
+  amount: number;
+  transactionDate: string; // YYYY-MM-DD (business date, Asia/Jakarta)
+  // INCOME/EXPENSE pakai walletId; TRANSFER pakai from/to dan walletId null.
+  walletId: string | null;
+  fromWalletId: string | null;
+  toWalletId: string | null;
+  // income/expense boleh null (keputusan #3); TRANSFER wajib null.
+  categoryId: string | null;
+  description: string | null;
+  // Soft delete (keputusan #1): null berarti aktif. Setiap perhitungan menyaringnya.
+  deletedAt: string | null;
+}
+
+// Data masuk dari form, sudah dinormalkan sesuai jenis sebelum disimpan.
+export interface TransactionInput {
+  type: TransactionType;
+  amount: number;
+  transactionDate: string;
+  walletId: string | null;
+  fromWalletId: string | null;
+  toWalletId: string | null;
+  categoryId: string | null;
+  description: string | null;
+}
+
+export interface WalletWithBalance extends Wallet {
+  balance: number;
+}
+
+export interface TransactionView extends Transaction {
+  walletName: string | null; // sumber (income/expense) atau asal (transfer)
+  toWalletName: string | null; // tujuan transfer; null untuk income/expense
+  categoryName: string | null;
+}
+
+export interface CashFlowPoint {
+  label: string; // nama bulan singkat, mis. "Des"
+  income: number;
+  expense: number;
+  net: number; // income - expense
+}
+
+export interface DashboardSummary {
+  totalBalance: number;
+  income: number;
+  expense: number;
+  netCashFlow: number;
+  periodLabel: string;
+}

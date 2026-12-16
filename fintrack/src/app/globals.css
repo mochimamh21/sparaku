@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+/*
+  Design tokens — sumber: FinTrack_Dokumentasi/02_UI/01_DESIGN_SYSTEM.md §4–§6.
+  Tailwind v4: token di @theme otomatis jadi utility (bg-primary, text-ink, ...)
+  sekaligus CSS variable di :root. Jangan hardcode hex di komponen — pakai token.
+  MVP = Light Mode baseline; struktur token ini memungkinkan Dark Mode nanti.
+*/
+@theme {
+  --font-sans: var(--font-plus-jakarta-sans), Arial, sans-serif;
+
+  --color-primary: #16a36a;
+  --color-primary-hover: #128456;
+  --color-info: #2563eb;
+  --color-warning: #f59e0b;
+  --color-accent: #f97316;
+  --color-danger: #dc2626;
+
+  --color-background: #f8fafc;
+  --color-surface: #ffffff;
+  --color-border: #e2e8f0;
+  --color-ink: #1e293b;
+  --color-ink-soft: #64748b;
+
+  /* Makna finansial (§4): income hijau, expense merah, transfer biru. */
+  --color-income: #16a36a;
+  --color-expense: #dc2626;
+  --color-transfer: #2563eb;
+
+  --radius-card: 14px;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}

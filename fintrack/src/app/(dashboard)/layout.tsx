@@ -1,0 +1,19 @@
+import { MobileNav } from "@/components/layout/MobileNav";
+import { Sidebar } from "@/components/layout/Sidebar";
+import { Topbar } from "@/components/layout/Topbar";
+
+// Application shell untuk semua halaman setelah login (PAGE_LAYOUT §2).
+export default function DashboardLayout({ children }: LayoutProps<"/">) {
+  return (
+    <div className="flex min-h-full">
+      <Sidebar />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Topbar />
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 pb-24 sm:px-6 md:pb-8">
+          {children}
+        </main>
+        <MobileNav />
+      </div>
+    </div>
+  );
+}

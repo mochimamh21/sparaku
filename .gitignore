@@ -1,0 +1,20 @@
+# Dependencies & build output (juga ditangani fintrack/.gitignore)
+node_modules/
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+
+# Artefak graphify — regenerable & besar
+graphify-out/
+
+# Env & rahasia
+.env
+.env.*
+*.pem
+.vercel
+
+# OS
+.DS_Store
+Thumbs.db
