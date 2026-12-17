@@ -1,5 +1,7 @@
+# Jangan gagalkan install di CI (Vercel) karena build script yang dilewati
+strictDepBuilds: false
 allowBuilds:
   sharp: false
   unrs-resolver: false
-  # esbuild (transitif dari tsx): pnpm 12 di CI gagal jika build-nya dilewati tanpa keputusan eksplisit
+  # esbuild (transitif dari tsx): diizinkan build; tidak dipakai saat `next build`
   esbuild: true
