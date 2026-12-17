@@ -11,6 +11,8 @@ export function CurrencyInput({
   required,
   className,
   placeholder = "0",
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedby,
 }: {
   id?: string;
   name: string;
@@ -18,6 +20,8 @@ export function CurrencyInput({
   required?: boolean;
   className?: string;
   placeholder?: string;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
 }) {
   const init =
     defaultValue == null || defaultValue === "" ? "" : String(defaultValue).replace(/\D/g, "");
@@ -33,6 +37,8 @@ export function CurrencyInput({
         inputMode="numeric"
         autoComplete="off"
         required={required}
+        aria-invalid={ariaInvalid}
+        aria-describedby={ariaDescribedby}
         value={display}
         onChange={(e) => setDigits(e.target.value.replace(/\D/g, ""))}
         placeholder={placeholder}

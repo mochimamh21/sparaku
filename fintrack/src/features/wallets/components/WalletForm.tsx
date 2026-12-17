@@ -21,6 +21,9 @@ export function WalletForm({ wallet }: { wallet?: Wallet }) {
   );
   const [type, setType] = useState<WalletType>(wallet?.type ?? "CASH");
   const err = state.fieldErrors ?? {};
+  // Tautkan input ke pesan error-nya agar pembaca layar mengumumkannya.
+  const inv = (k: string) =>
+    err[k] ? ({ "aria-invalid": true, "aria-describedby": `${k}-err` } as const) : undefined;
 
   return (
     <form action={action} className="space-y-5">
@@ -36,8 +39,9 @@ export function WalletForm({ wallet }: { wallet?: Wallet }) {
           defaultValue={wallet?.name ?? ""}
           placeholder="mis. BCA, Dompet Tunai"
           className={field}
+          {...inv("name")}
         />
-        {err.name && <p className={errCls}>{err.name}</p>}
+        {err.name && <p id="name-err" role="alert" className={errCls}>{err.name}</p>}
       </div>
 
       <div>
@@ -68,8 +72,9 @@ export function WalletForm({ wallet }: { wallet?: Wallet }) {
           name="openingBalance"
           defaultValue={wallet?.openingBalance ?? 0}
           className={field}
+          {...inv("openingBalance")}
         />
-        {err.openingBalance && <p className={errCls}>{err.openingBalance}</p>}
+        {err.openingBalance && <p id="openingBalance-err" role="alert" className={errCls}>{err.openingBalance}</p>}
       </div>
 
       <div className="flex items-center gap-2 pt-2">

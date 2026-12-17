@@ -45,8 +45,10 @@ export function CategoryForm({ category }: { category?: Category }) {
           defaultValue={category?.name ?? ""}
           placeholder="mis. Makanan, Transportasi"
           className={field}
+          aria-invalid={err.name ? true : undefined}
+          aria-describedby={err.name ? "name-err" : undefined}
         />
-        {err.name && <p className={errCls}>{err.name}</p>}
+        {err.name && <p id="name-err" role="alert" className={errCls}>{err.name}</p>}
       </div>
 
       <div>

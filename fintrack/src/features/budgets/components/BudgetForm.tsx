@@ -26,6 +26,9 @@ export function BudgetForm({
     {},
   );
   const err = state.fieldErrors ?? {};
+  // Tautkan input ke pesan error-nya agar pembaca layar mengumumkannya.
+  const inv = (k: string) =>
+    err[k] ? ({ "aria-invalid": true, "aria-describedby": `${k}-err` } as const) : undefined;
 
   return (
     <form action={action} className="space-y-5">
@@ -40,8 +43,9 @@ export function BudgetForm({
           defaultValue={budget?.name ?? ""}
           placeholder="mis. Makan bulanan"
           className={field}
+          {...inv("name")}
         />
-        {err.name && <p className={errCls}>{err.name}</p>}
+        {err.name && <p id="name-err" role="alert" className={errCls}>{err.name}</p>}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -52,13 +56,14 @@ export function BudgetForm({
             name="categoryId"
             defaultValue={budget?.categoryId ?? ""}
             className={field}
+            {...inv("categoryId")}
           >
             <option value="">— pilih —</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
           </select>
-          {err.categoryId && <p className={errCls}>{err.categoryId}</p>}
+          {err.categoryId && <p id="categoryId-err" role="alert" className={errCls}>{err.categoryId}</p>}
         </div>
         <div>
           <label className={labelCls} htmlFor="month">Periode (bulan)</label>
@@ -68,8 +73,9 @@ export function BudgetForm({
             type="month"
             defaultValue={budget ? budget.startDate.slice(0, 7) : defaultMonth}
             className={field}
+            {...inv("month")}
           />
-          {err.month && <p className={errCls}>{err.month}</p>}
+          {err.month && <p id="month-err" role="alert" className={errCls}>{err.month}</p>}
         </div>
       </div>
 
@@ -80,8 +86,9 @@ export function BudgetForm({
           name="amountLimit"
           defaultValue={budget?.amountLimit}
           className={field}
+          {...inv("amountLimit")}
         />
-        {err.amountLimit && <p className={errCls}>{err.amountLimit}</p>}
+        {err.amountLimit && <p id="amountLimit-err" role="alert" className={errCls}>{err.amountLimit}</p>}
       </div>
 
       <div className="flex items-center gap-2 pt-2">

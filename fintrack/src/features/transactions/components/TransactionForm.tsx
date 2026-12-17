@@ -31,6 +31,9 @@ export function TransactionForm({
   );
   const [type, setType] = useState<TransactionType>(transaction?.type ?? "EXPENSE");
   const err = state.fieldErrors ?? {};
+  // Tautkan input ke pesan error-nya agar pembaca layar mengumumkannya.
+  const inv = (k: string) =>
+    err[k] ? ({ "aria-invalid": true, "aria-describedby": `${k}-err` } as const) : undefined;
   const catOptions = categories.filter((c) => c.type === type);
 
   return (
@@ -67,8 +70,9 @@ export function TransactionForm({
             name="amount"
             defaultValue={transaction?.amount}
             className={field}
+            {...inv("amount")}
           />
-          {err.amount && <p className={errCls}>{err.amount}</p>}
+          {err.amount && <p id="amount-err" role="alert" className={errCls}>{err.amount}</p>}
         </div>
         <div>
           <label className={labelCls} htmlFor="transactionDate">Tanggal</label>
@@ -78,8 +82,9 @@ export function TransactionForm({
             type="date"
             defaultValue={transaction?.transactionDate ?? defaultDate}
             className={field}
+            {...inv("transactionDate")}
           />
-          {err.transactionDate && <p className={errCls}>{err.transactionDate}</p>}
+          {err.transactionDate && <p id="transactionDate-err" role="alert" className={errCls}>{err.transactionDate}</p>}
         </div>
       </div>
 
@@ -92,13 +97,14 @@ export function TransactionForm({
               name="fromWalletId"
               defaultValue={transaction?.fromWalletId ?? ""}
               className={field}
+              {...inv("fromWalletId")}
             >
               <option value="">— pilih —</option>
               {wallets.map((w) => (
                 <option key={w.id} value={w.id}>{w.name}</option>
               ))}
             </select>
-            {err.fromWalletId && <p className={errCls}>{err.fromWalletId}</p>}
+            {err.fromWalletId && <p id="fromWalletId-err" role="alert" className={errCls}>{err.fromWalletId}</p>}
           </div>
           <div>
             <label className={labelCls} htmlFor="toWalletId">Ke wallet</label>
@@ -107,13 +113,14 @@ export function TransactionForm({
               name="toWalletId"
               defaultValue={transaction?.toWalletId ?? ""}
               className={field}
+              {...inv("toWalletId")}
             >
               <option value="">— pilih —</option>
               {wallets.map((w) => (
                 <option key={w.id} value={w.id}>{w.name}</option>
               ))}
             </select>
-            {err.toWalletId && <p className={errCls}>{err.toWalletId}</p>}
+            {err.toWalletId && <p id="toWalletId-err" role="alert" className={errCls}>{err.toWalletId}</p>}
           </div>
         </div>
       ) : (
@@ -125,13 +132,14 @@ export function TransactionForm({
               name="walletId"
               defaultValue={transaction?.walletId ?? ""}
               className={field}
+              {...inv("walletId")}
             >
               <option value="">— pilih —</option>
               {wallets.map((w) => (
                 <option key={w.id} value={w.id}>{w.name}</option>
               ))}
             </select>
-            {err.walletId && <p className={errCls}>{err.walletId}</p>}
+            {err.walletId && <p id="walletId-err" role="alert" className={errCls}>{err.walletId}</p>}
           </div>
           <div>
             <label className={labelCls} htmlFor="categoryId">Kategori (opsional)</label>

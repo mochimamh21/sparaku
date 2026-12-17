@@ -12,7 +12,7 @@ export function LoginForm() {
   return (
     <form action={action} className="flex flex-col gap-3">
       {state.error && (
-        <p className="rounded-lg bg-expense/10 px-3 py-2 text-sm text-expense">{state.error}</p>
+        <p role="alert" className="rounded-lg bg-expense/10 px-3 py-2 text-sm text-expense">{state.error}</p>
       )}
       <label className="flex flex-col gap-1 text-sm text-ink-soft">
         Email

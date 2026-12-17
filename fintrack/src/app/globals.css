@@ -9,8 +9,10 @@
 @theme {
   --font-sans: var(--font-plus-jakarta-sans), Arial, sans-serif;
 
-  --color-primary: #16a36a;
-  --color-primary-hover: #128456;
+  /* Hijau digelapkan agar teks putih / hijau di atas putih lolos WCAG AA
+     (#16a36a hanya 3,2:1; #128456 ≈ 4,7:1 pada teks normal). */
+  --color-primary: #128456;
+  --color-primary-hover: #0e6e49;
   --color-info: #2563eb;
   --color-warning: #f59e0b;
   --color-accent: #f97316;
@@ -22,8 +24,9 @@
   --color-ink: #1e293b;
   --color-ink-soft: #64748b;
 
-  /* Makna finansial (§4): income hijau, expense merah, transfer biru. */
-  --color-income: #16a36a;
+  /* Makna finansial (§4): income hijau, expense merah, transfer biru.
+     income = primary (digelapkan untuk kontras teks). */
+  --color-income: #128456;
   --color-expense: #dc2626;
   --color-transfer: #2563eb;
 
