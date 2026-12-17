@@ -1,5 +1,5 @@
-import type { Category, Transaction, Wallet } from "@/types";
-import { isoMonthsAgo } from "@/utils/date";
+import type { Budget, Category, Transaction, Wallet } from "@/types";
+import { currentMonthRange, isoMonthsAgo } from "@/utils/date";
 
 // Data dummy in-memory untuk fase tanpa backend. Satu-satunya tempat yang
 // "mengada-adakan" data; saat Supabase masuk, file ini hilang dan index.ts
@@ -36,6 +36,18 @@ export const newWalletId = () => `w-new-${++wseq}`;
 
 let cseq = 0;
 export const newCategoryId = () => `c-new-${++cseq}`;
+
+let bseq = 0;
+export const newBudgetId = () => `b-new-${++bseq}`;
+
+// Budget contoh untuk bulan berjalan (status beragam vs realisasi di transaksi):
+// tagihan ~83% (mendekati), makan ~31% (aman), belanja >100% (melewati).
+const { start: mStart, end: mEnd } = currentMonthRange();
+export const budgets: Budget[] = [
+  { id: "b-makan", name: "Makan bulanan", amountLimit: 2_000_000, period: "MONTHLY", startDate: mStart, endDate: mEnd, categoryId: "c-makan" },
+  { id: "b-tagihan", name: "Tagihan", amountLimit: 1_500_000, period: "MONTHLY", startDate: mStart, endDate: mEnd, categoryId: "c-tagihan" },
+  { id: "b-belanja", name: "Belanja", amountLimit: 1_000_000, period: "MONTHLY", startDate: mStart, endDate: mEnd, categoryId: "c-belanja" },
+];
 
 const income = (monthsAgo: number, day: number, amount: number, walletId: string, categoryId: string, description: string): Transaction => ({
   id: nextId(), type: "INCOME", amount, transactionDate: isoMonthsAgo(monthsAgo, day),

@@ -62,6 +62,13 @@ export function lastMonths(
   return out;
 }
 
+// Batas bulan kalender penuh dari "YYYY-MM" (budget: start tgl 1, end hari terakhir).
+export function monthBounds(ym: string): { start: string; end: string } {
+  const [y, m] = ym.split("-").map(Number);
+  const last = new Date(y, m, 0).getDate();
+  return { start: `${ym}-01`, end: `${ym}-${pad(last)}` };
+}
+
 // Hari ini dalam zona Jakarta (default form transaksi baru).
 export function todayJakarta(): string {
   const { y, m, day } = jakartaParts();

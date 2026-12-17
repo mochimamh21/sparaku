@@ -21,6 +21,6 @@ export const navItems: NavItem[] = [
   { label: "Transaksi", href: "/transactions", icon: ArrowLeftRight, ready: true },
   { label: "Wallet", href: "/wallets", icon: Wallet, ready: true },
   { label: "Kategori", href: "/categories", icon: Tags, ready: true },
-  { label: "Budget", href: "/budgets", icon: PiggyBank, ready: false },
-  { label: "Laporan", href: "/reports", icon: BarChart3, ready: false },
+  { label: "Budget", href: "/budgets", icon: PiggyBank, ready: true },
+  { label: "Laporan", href: "/reports", icon: BarChart3, ready: true },
 ];

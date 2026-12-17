@@ -69,6 +69,15 @@ export interface WalletInput {
   openingBalance: number;
 }
 
+// Filter daftar transaksi (dibaca dari URL searchParams). Semua opsional.
+export interface TransactionFilter {
+  q?: string; // cari di deskripsi
+  type?: TransactionType;
+  walletId?: string;
+  categoryId?: string;
+  month?: string; // "YYYY-MM"
+}
+
 export interface WalletWithBalance extends Wallet {
   balance: number;
 }
@@ -77,6 +86,49 @@ export interface TransactionView extends Transaction {
   walletName: string | null; // sumber (income/expense) atau asal (transfer)
   toWalletName: string | null; // tujuan transfer; null untuk income/expense
   categoryName: string | null;
+}
+
+export interface CategorySlice {
+  categoryId: string | null;
+  name: string;
+  color: string | null;
+  total: number;
+  percent: number; // bagian dari total expense pada rentang
+}
+
+export interface ReportData {
+  income: number;
+  expense: number;
+  net: number;
+  expenseByCategory: CategorySlice[];
+}
+
+export type BudgetStatus = "aman" | "mendekati" | "melewati";
+
+export interface Budget {
+  id: string;
+  name: string;
+  amountLimit: number;
+  period: "MONTHLY";
+  startDate: string; // YYYY-MM-01
+  endDate: string; // hari terakhir bulan
+  categoryId: string; // kategori EXPENSE
+}
+
+// Data budget dari form; month "YYYY-MM" diturunkan ke start/end (bulan penuh).
+export interface BudgetInput {
+  name: string;
+  amountLimit: number;
+  categoryId: string;
+  month: string; // "YYYY-MM"
+}
+
+export interface BudgetView extends Budget {
+  categoryName: string | null;
+  spent: number; // realisasi (expense pada kategori & periode)
+  remaining: number; // batas - realisasi (boleh negatif)
+  percent: number; // realisasi/batas × 100, dibulatkan
+  status: BudgetStatus;
 }
 
 export interface CashFlowPoint {
