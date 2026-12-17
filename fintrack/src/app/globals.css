@@ -1,36 +1,39 @@
 @import "tailwindcss";
 
 /*
-  Design tokens — sumber: FinTrack_Dokumentasi/02_UI/01_DESIGN_SYSTEM.md §4–§6.
-  Tailwind v4: token di @theme otomatis jadi utility (bg-primary, text-ink, ...)
-  sekaligus CSS variable di :root. Jangan hardcode hex di komponen — pakai token.
-  MVP = Light Mode baseline; struktur token ini memungkinkan Dark Mode nanti.
+  Design tokens — palet Stitch (Material 3, light) dari mockup
+  FinTrack_Dokumentasi/stitch_new_project_workspace. Tailwind v4: token di @theme
+  otomatis jadi utility (bg-primary, text-ink, bg-primary-container, ...) sekaligus
+  CSS variable. Jangan hardcode hex di komponen — pakai token.
+  Light Mode dulu; nama token disusun agar Dark Mode gampang ditambah nanti.
+  Hijau #15803d: teks putih di atasnya ≈ 5:1 → lolos WCAG AA.
 */
 @theme {
   --font-sans: var(--font-plus-jakarta-sans), Arial, sans-serif;
 
-  /* Hijau digelapkan agar teks putih / hijau di atas putih lolos WCAG AA
-     (#16a36a hanya 3,2:1; #128456 ≈ 4,7:1 pada teks normal). */
-  --color-primary: #128456;
-  --color-primary-hover: #0e6e49;
-  --color-info: #2563eb;
-  --color-warning: #f59e0b;
-  --color-accent: #f97316;
+  --color-primary: #15803d;
+  --color-primary-hover: #166534;
+  --color-primary-container: #dcfce7;
+  --color-on-primary-container: #14532d;
+  --color-info: #0284c7;
+  --color-warning: #d97706;
+  --color-accent: #fb923c;
   --color-danger: #dc2626;
 
-  --color-background: #f8fafc;
+  --color-background: #f7faf8;
   --color-surface: #ffffff;
-  --color-border: #e2e8f0;
-  --color-ink: #1e293b;
-  --color-ink-soft: #64748b;
+  --color-surface-variant: #f1f5f3;
+  --color-border: #e8eeea;   /* garis halus (outline-variant) */
+  --color-outline: #cbd5e1;  /* garis lebih tegas */
+  --color-ink: #17211b;      /* teks utama (on-surface) */
+  --color-ink-soft: #627188; /* teks sekunder (on-surface-variant) */
 
-  /* Makna finansial (§4): income hijau, expense merah, transfer biru.
-     income = primary (digelapkan untuk kontras teks). */
-  --color-income: #128456;
+  /* Makna finansial: income hijau, expense merah, transfer biru. */
+  --color-income: #15803d;
   --color-expense: #dc2626;
-  --color-transfer: #2563eb;
+  --color-transfer: #0284c7;
 
-  --radius-card: 14px;
+  --radius-card: 20px;
 }
 
 body {

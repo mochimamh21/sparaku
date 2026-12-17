@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Pencil, Trash2 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
@@ -5,7 +6,6 @@ import { MoneyDisplay } from "@/components/shared/MoneyDisplay";
 import { removeTransaction } from "@/features/transactions/actions";
 import { TX_META, txSubtitle } from "@/features/transactions/transaction-meta";
 import type { TransactionView } from "@/types";
-import { cn } from "@/utils/cn";
 import { formatTanggal } from "@/utils/date";
 
 export function TransactionList({ items }: { items: TransactionView[] }) {
@@ -24,12 +24,9 @@ export function TransactionList({ items }: { items: TransactionView[] }) {
       <ul className="divide-y divide-border">
         {items.map((t) => {
           const m = TX_META[t.type];
-          const Icon = m.icon;
           return (
-            <li key={t.id} className="flex items-center gap-3 px-5 py-3">
-              <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full", m.wrap)}>
-                <Icon className="size-4" />
-              </span>
+            <li key={t.id} className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-surface-variant">
+              <Image src={m.img} alt="" width={36} height={36} className="size-9 shrink-0 object-contain" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-ink">
                   {t.description ?? txSubtitle(t)}

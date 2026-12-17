@@ -10,10 +10,10 @@ export default function DashboardLayout({ children }: LayoutProps<"/">) {
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Topbar membaca sesi (dinamis) → render saat request, shell tetap statis. */}
-        <Suspense fallback={<div className="h-16 border-b border-border bg-surface" />}>
+        <Suspense fallback={<div className="h-[72px] border-b border-border bg-surface" />}>
           <Topbar />
         </Suspense>
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 pb-24 sm:px-6 md:pb-8">
+        <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-8">
           {children}
         </main>
         <MobileNav />

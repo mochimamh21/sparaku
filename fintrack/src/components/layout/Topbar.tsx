@@ -16,27 +16,29 @@ export async function Topbar() {
   const initial = (name[0] ?? "P").toUpperCase();
 
   return (
-    <header className="flex h-16 items-center justify-between border-b border-border bg-surface px-4 sm:px-6">
-      <div className="md:hidden">
+    <header className="flex h-[72px] items-center justify-between gap-4 border-b border-border bg-surface px-4 sm:px-6 lg:px-8">
+      <div className="lg:hidden">
         <BrandLogo />
       </div>
-      <div className="hidden md:block" />
+      <div className="hidden lg:block" />
       <div className="flex items-center gap-3">
-        <div className="hidden text-right sm:block">
-          <p className="text-sm font-semibold text-ink">{name}</p>
-          <p className="max-w-[12rem] truncate text-xs text-ink-soft">{email}</p>
-        </div>
-        <div className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
-          {initial}
+        <div className="flex min-h-[44px] items-center gap-3 rounded-full border border-border bg-surface py-1 pl-1 pr-3">
+          <span className="flex size-8 items-center justify-center rounded-full bg-primary-container text-sm font-bold text-on-primary-container">
+            {initial}
+          </span>
+          <span className="hidden text-left sm:block">
+            <span className="block text-sm font-semibold leading-tight text-ink">{name}</span>
+            <span className="block max-w-[12rem] truncate text-xs leading-tight text-ink-soft">{email}</span>
+          </span>
         </div>
         <form action={signOut}>
           <button
             type="submit"
             title="Keluar"
             aria-label="Keluar"
-            className="flex size-9 items-center justify-center rounded-full text-ink-soft transition hover:bg-background hover:text-expense"
+            className="flex size-11 items-center justify-center rounded-md border border-border bg-surface text-ink-soft transition-colors hover:bg-surface-variant hover:text-expense focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <LogOut className="size-4" />
+            <LogOut className="size-5" />
           </button>
         </form>
       </div>

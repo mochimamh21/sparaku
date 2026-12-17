@@ -10,11 +10,11 @@ export function BrandLogo() {
       className="flex items-center gap-2 rounded-md transition-opacity hover:opacity-80"
     >
       <Image
-        src="/assets/branding/fintrack-brand-mascot.png"
+        src="/assets/icons/01_logo_sparaku.png"
         alt=""
         width={28}
         height={28}
-        className="size-7"
+        className="size-7 object-contain"
         priority
       />
       <span className="text-lg font-bold text-ink">Sparáku</span>

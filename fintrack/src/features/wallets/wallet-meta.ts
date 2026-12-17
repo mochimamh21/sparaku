@@ -17,3 +17,11 @@ export const TYPE_ICON: Record<WalletType, LucideIcon> = {
   E_WALLET: Smartphone,
   OTHER: PiggyBank,
 };
+
+// Ikon Asset (ilustrasi) untuk daftar/kartu wallet.
+export const TYPE_IMG: Record<WalletType, string> = {
+  CASH: "/assets/icons/14_uang_tunai.png",
+  BANK: "/assets/icons/15_rekening_bank.png",
+  E_WALLET: "/assets/icons/16_e_wallet.png",
+  OTHER: "/assets/icons/05_dompet.png",
+};

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Pencil, Plus, Archive } from "lucide-react";
@@ -6,7 +7,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { MoneyDisplay } from "@/components/shared/MoneyDisplay";
 import { archiveWalletAction } from "@/features/wallets/actions";
-import { TYPE_ICON, TYPE_LABEL } from "@/features/wallets/wallet-meta";
+import { TYPE_IMG, TYPE_LABEL } from "@/features/wallets/wallet-meta";
 import { getWallets } from "@/lib/data";
 
 export const instant = false;
@@ -38,13 +39,10 @@ export default async function WalletsPage() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {wallets.map((w) => {
-            const Icon = TYPE_ICON[w.type];
             return (
               <Card key={w.id} className="flex flex-col gap-3">
                 <div className="flex items-center gap-3">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-background text-ink-soft">
-                    <Icon className="size-5" />
-                  </span>
+                  <Image src={TYPE_IMG[w.type]} alt="" width={40} height={40} className="size-10 shrink-0 object-contain" />
                   <div className="min-w-0">
                     <p className="truncate font-medium text-ink">{w.name}</p>
                     <p className="text-xs text-ink-soft">{TYPE_LABEL[w.type]}</p>

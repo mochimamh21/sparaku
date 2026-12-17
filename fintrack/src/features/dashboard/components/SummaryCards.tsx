@@ -1,7 +1,6 @@
-import { ArrowDownLeft, ArrowUpRight, TrendingUp, type LucideIcon } from "lucide-react";
+import Image from "next/image";
 import { Card } from "@/components/ui/Card";
 import { MoneyDisplay } from "@/components/shared/MoneyDisplay";
-import { cn } from "@/utils/cn";
 
 type Tone = "income" | "expense" | "auto";
 
@@ -9,35 +8,22 @@ function StatCard({
   label,
   amount,
   tone,
-  icon: Icon,
+  icon,
   signed = false,
 }: {
   label: string;
   amount: number;
   tone: Tone;
-  icon: LucideIcon;
+  icon: string;
   signed?: boolean;
 }) {
-  const iconWrap =
-    tone === "income"
-      ? "bg-income/10 text-income"
-      : tone === "expense"
-        ? "bg-expense/10 text-expense"
-        : "bg-info/10 text-info";
   return (
-    <Card>
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-medium text-ink-soft">{label}</span>
-        <span className={cn("flex size-8 items-center justify-center rounded-full", iconWrap)}>
-          <Icon className="size-4" />
-        </span>
+    <Card className="flex h-full flex-col justify-between gap-4">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-sm font-semibold text-ink-soft">{label}</span>
+        <Image src={icon} alt="" width={36} height={36} className="size-9 object-contain" />
       </div>
-      <MoneyDisplay
-        amount={amount}
-        tone={tone}
-        signed={signed}
-        className="mt-3 block text-2xl"
-      />
+      <MoneyDisplay amount={amount} tone={tone} signed={signed} className="block text-2xl" />
     </Card>
   );
 }
@@ -53,9 +39,9 @@ export function SummaryCards({
 }) {
   return (
     <>
-      <StatCard label="Pemasukan" amount={income} tone="income" icon={ArrowDownLeft} />
-      <StatCard label="Pengeluaran" amount={expense} tone="expense" icon={ArrowUpRight} />
-      <StatCard label="Arus Kas Bersih" amount={net} tone="auto" icon={TrendingUp} signed />
+      <StatCard label="Pemasukan" amount={income} tone="income" icon="/assets/icons/11_pemasukan.png" />
+      <StatCard label="Pengeluaran" amount={expense} tone="expense" icon="/assets/icons/12_pengeluaran.png" />
+      <StatCard label="Arus Kas Bersih" amount={net} tone="auto" icon="/assets/icons/07_analitik.png" signed />
     </>
   );
 }

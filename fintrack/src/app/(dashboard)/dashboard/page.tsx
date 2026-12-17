@@ -1,4 +1,7 @@
+import Link from "next/link";
+import { Plus } from "lucide-react";
 import { connection } from "next/server";
+import { buttonClass } from "@/components/ui/Button";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { CashFlowChart } from "@/features/dashboard/components/CashFlowChart";
 import { DashboardEmpty } from "@/features/dashboard/components/DashboardEmpty";
@@ -34,6 +37,12 @@ export default async function DashboardPage() {
       <PageHeader
         title="Dashboard"
         description={`Ringkasan keuangan • ${summary.periodLabel}`}
+        actions={
+          <Link href="/transactions/new" className={buttonClass("primary")}>
+            <Plus className="size-5" />
+            Tambah transaksi
+          </Link>
+        }
       />
 
       {recent.length === 0 ? (
