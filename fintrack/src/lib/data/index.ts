@@ -1,4 +1,5 @@
 import type {
+  AppNotification,
   Budget,
   BudgetInput,
   BudgetStatus,
@@ -10,6 +11,7 @@ import type {
   Contribution,
   ContributionInput,
   DashboardSummary,
+  NotificationFeed,
   ReportData,
   SavingsGoal,
   SavingsGoalDetail,
@@ -23,7 +25,8 @@ import type {
   WalletInput,
   WalletWithBalance,
 } from "@/types";
-import { currentMonthRange, lastMonths, monthBounds } from "@/utils/date";
+import { currentMonthRange, lastMonths, monthBounds, todayJakarta } from "@/utils/date";
+import { formatIDR } from "@/utils/format";
 import { createClient } from "@/lib/supabase/server";
 import {
   computePeriodSummary,
@@ -650,5 +653,108 @@ export async function addContribution(input: ContributionInput): Promise<void> {
     amount: input.amount,
     note: input.note,
   });
+  if (error) throw new Error(error.message);
+}
+
+// ---------------- Notifikasi (dihitung dari data) ----------------
+
+// Notifikasi diturunkan dari kondisi budget & target tabungan saat ini. Tiap
+// item memakai tanggal transaksi/kontribusi terkait sebagai "waktu kejadian";
+// dianggap belum dibaca bila lebih baru dari profiles.notifications_seen_at.
+export async function getNotifications(): Promise<NotificationFeed> {
+  const supabase = await createClient();
+  const { start, end } = currentMonthRange();
+
+  const [budgets, goals, expRes, contribRes, profRes] = await Promise.all([
+    getBudgets(),
+    getSavingsGoals(),
+    supabase
+      .from("transactions")
+      .select("transaction_date,category_id")
+      .eq("type", "EXPENSE")
+      .is("deleted_at", null)
+      .gte("transaction_date", start)
+      .lte("transaction_date", end),
+    supabase.from("savings_contributions").select("goal_id,contribution_date"),
+    supabase.from("profiles").select("notifications_seen_at").maybeSingle(),
+  ]);
+
+  const maxExpDate = new Map<string, string>();
+  for (const t of ok(expRes) as { transaction_date: string; category_id: string | null }[]) {
+    if (!t.category_id) continue;
+    const cur = maxExpDate.get(t.category_id);
+    if (!cur || t.transaction_date > cur) maxExpDate.set(t.category_id, t.transaction_date);
+  }
+  const maxContribDate = new Map<string, string>();
+  for (const c of ok(contribRes) as { goal_id: string; contribution_date: string }[]) {
+    const cur = maxContribDate.get(c.goal_id);
+    if (!cur || c.contribution_date > cur) maxContribDate.set(c.goal_id, c.contribution_date);
+  }
+
+  const seenAt = (profRes.data as { notifications_seen_at: string | null } | null)?.notifications_seen_at ?? null;
+  const seenTime = seenAt ? new Date(seenAt).getTime() : 0;
+  const today = todayJakarta();
+
+  const items: AppNotification[] = [];
+
+  for (const b of budgets) {
+    const at = maxExpDate.get(b.categoryId) ?? today;
+    if (b.percent >= 100) {
+      items.push({
+        id: `budget-over-${b.id}`,
+        severity: "danger",
+        title: `Budget ${b.name} melewati batas (${b.percent}%)`,
+        body: `Pemakaian bulan ini ${formatIDR(b.spent)} dari batas ${formatIDR(b.amountLimit)}.`,
+        at,
+        unread: false,
+      });
+    } else if (b.percent >= 80) {
+      items.push({
+        id: `budget-near-${b.id}`,
+        severity: "warning",
+        title: `Budget ${b.name} mendekati batas (${b.percent}%)`,
+        body: `Sisa anggaran ${b.name} ${formatIDR(b.remaining)}.`,
+        at,
+        unread: false,
+      });
+    }
+  }
+
+  for (const g of goals) {
+    const at = maxContribDate.get(g.id) ?? today;
+    if (g.saved >= g.targetAmount) {
+      items.push({
+        id: `goal-done-${g.id}`,
+        severity: "success",
+        title: `Target ${g.name} tercapai 🎉`,
+        body: `Terkumpul ${formatIDR(g.saved)} dari target ${formatIDR(g.targetAmount)}.`,
+        at,
+        unread: false,
+      });
+    } else if (g.percent >= 80) {
+      items.push({
+        id: `goal-near-${g.id}`,
+        severity: "info",
+        title: `Target ${g.name} mencapai ${g.percent}%`,
+        body: `Terkumpul ${formatIDR(g.saved)} · kurang ${formatIDR(g.remaining)}.`,
+        at,
+        unread: false,
+      });
+    }
+  }
+
+  for (const it of items) it.unread = new Date(it.at).getTime() > seenTime;
+  items.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+
+  return { items, unreadCount: items.filter((i) => i.unread).length };
+}
+
+export async function markNotificationsRead(): Promise<void> {
+  const supabase = await createClient();
+  const user_id = await requireUserId(supabase);
+  const { error } = await supabase
+    .from("profiles")
+    .update({ notifications_seen_at: new Date().toISOString() })
+    .eq("id", user_id);
   if (error) throw new Error(error.message);
 }

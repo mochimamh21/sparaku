@@ -24,26 +24,9 @@ export function Sidebar() {
           </span>
         </Link>
 
-        {/* Navigasi */}
+        {/* Navigasi — hanya halaman yang sudah siap. */}
         <nav aria-label="Navigasi utama" className="flex flex-col gap-1">
-          {navItems.map(({ label, href, icon, ready }) => {
-            if (!ready) {
-              return (
-                <span
-                  key={label}
-                  aria-disabled="true"
-                  className="flex min-h-[44px] items-center justify-between rounded-md px-3 py-2 text-sm font-semibold text-ink-soft/60"
-                >
-                  <span className="flex items-center gap-3">
-                    <Image src={icon} alt="" width={20} height={20} className="size-5 object-contain opacity-50" />
-                    {label}
-                  </span>
-                  <span className="rounded-full bg-surface-variant px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-soft">
-                    Segera
-                  </span>
-                </span>
-              );
-            }
+          {navItems.filter((i) => i.ready).map(({ label, href, icon }) => {
             const active = pathname === href || pathname.startsWith(`${href}/`);
             return (
               <Link

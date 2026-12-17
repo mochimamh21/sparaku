@@ -171,6 +171,22 @@ export interface SavingsGoalDetail {
   contributions: Contribution[]; // terbaru dulu
 }
 
+export type NotificationSeverity = "danger" | "warning" | "success" | "info";
+
+export interface AppNotification {
+  id: string; // kunci stabil (mis. "budget-over-<id>")
+  severity: NotificationSeverity;
+  title: string;
+  body: string;
+  at: string; // ISO/tanggal kejadian terkait (dari transaksi/kontribusi terbaru)
+  unread: boolean;
+}
+
+export interface NotificationFeed {
+  items: AppNotification[];
+  unreadCount: number;
+}
+
 export interface CashFlowPoint {
   label: string; // nama bulan singkat, mis. "Des"
   income: number;
