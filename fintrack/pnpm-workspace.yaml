@@ -1,3 +1,5 @@
 allowBuilds:
   sharp: false
   unrs-resolver: false
+  # esbuild (transitif dari tsx): pnpm 12 di CI gagal jika build-nya dilewati tanpa keputusan eksplisit
+  esbuild: true
