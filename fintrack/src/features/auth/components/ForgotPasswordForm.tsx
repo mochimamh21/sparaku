@@ -5,7 +5,7 @@ import { buttonClass } from "@/components/ui/Button";
 import { requestPasswordReset, type AuthState } from "../actions";
 
 const field =
-  "w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-primary";
+  "w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/50";
 
 export function ForgotPasswordForm() {
   const [state, action, pending] = useActionState<AuthState, FormData>(requestPasswordReset, {});

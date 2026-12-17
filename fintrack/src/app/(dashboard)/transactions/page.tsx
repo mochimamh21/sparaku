@@ -13,7 +13,7 @@ import type { TransactionFilter, TransactionType } from "@/types";
 export const instant = false;
 
 const field =
-  "w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-primary";
+  "w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/50";
 
 const TYPES: TransactionType[] = ["INCOME", "EXPENSE", "TRANSFER"];
 const one = (v: string | string[] | undefined) =>

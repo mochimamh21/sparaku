@@ -10,7 +10,7 @@ import type { Wallet, WalletType } from "@/types";
 import { cn } from "@/utils/cn";
 
 const field =
-  "w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-primary";
+  "w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/50";
 const labelCls = "mb-1 block text-sm font-medium text-ink";
 const errCls = "mt-1 text-xs text-expense";
 
@@ -45,12 +45,13 @@ export function WalletForm({ wallet }: { wallet?: Wallet }) {
       </div>
 
       <div>
-        <span className={labelCls}>Jenis</span>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <span id="jenis-label" className={labelCls}>Jenis</span>
+        <div role="group" aria-labelledby="jenis-label" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {WALLET_TYPES.map((t) => (
             <button
               key={t}
               type="button"
+              aria-pressed={type === t}
               onClick={() => setType(t)}
               className={cn(
                 "rounded-lg border px-3 py-2 text-sm font-semibold transition",

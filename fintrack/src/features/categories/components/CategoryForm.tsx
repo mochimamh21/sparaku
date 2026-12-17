@@ -15,7 +15,7 @@ import type { Category, CategoryType } from "@/types";
 import { cn } from "@/utils/cn";
 
 const field =
-  "w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-primary";
+  "w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/50";
 const labelCls = "mb-1 block text-sm font-medium text-ink";
 const errCls = "mt-1 text-xs text-expense";
 
@@ -52,12 +52,13 @@ export function CategoryForm({ category }: { category?: Category }) {
       </div>
 
       <div>
-        <span className={labelCls}>Jenis</span>
-        <div className="grid grid-cols-2 gap-2">
+        <span id="jenis-label" className={labelCls}>Jenis</span>
+        <div role="group" aria-labelledby="jenis-label" className="grid grid-cols-2 gap-2">
           {(["INCOME", "EXPENSE"] as CategoryType[]).map((t) => (
             <button
               key={t}
               type="button"
+              aria-pressed={type === t}
               onClick={() => setType(t)}
               className={cn(
                 "rounded-lg border px-3 py-2 text-sm font-semibold transition",
@@ -73,13 +74,14 @@ export function CategoryForm({ category }: { category?: Category }) {
       </div>
 
       <div>
-        <span className={labelCls}>Warna</span>
-        <div className="flex flex-wrap gap-2">
+        <span id="warna-label" className={labelCls}>Warna</span>
+        <div role="group" aria-labelledby="warna-label" className="flex flex-wrap gap-2">
           {CATEGORY_COLORS.map((c) => (
             <button
               key={c}
               type="button"
               aria-label={`Warna ${c}`}
+              aria-pressed={color === c}
               onClick={() => setColor(c)}
               className={cn(
                 "size-8 rounded-full ring-2 ring-offset-2 ring-offset-surface transition",
@@ -92,8 +94,8 @@ export function CategoryForm({ category }: { category?: Category }) {
       </div>
 
       <div>
-        <span className={labelCls}>Ikon</span>
-        <div className="grid grid-cols-6 gap-2 sm:grid-cols-8">
+        <span id="ikon-label" className={labelCls}>Ikon</span>
+        <div role="group" aria-labelledby="ikon-label" className="grid grid-cols-6 gap-2 sm:grid-cols-8">
           {CATEGORY_ICON_NAMES.map((name) => {
             const Icon = iconFor(name);
             const selected = icon === name;
@@ -102,6 +104,7 @@ export function CategoryForm({ category }: { category?: Category }) {
                 key={name}
                 type="button"
                 aria-label={`Ikon ${name}`}
+                aria-pressed={selected}
                 onClick={() => setIcon(name)}
                 className={cn(
                   "flex aspect-square items-center justify-center rounded-lg border transition",

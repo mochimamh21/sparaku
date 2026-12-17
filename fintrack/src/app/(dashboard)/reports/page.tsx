@@ -12,7 +12,7 @@ import { currentMonthRange } from "@/utils/date";
 export const instant = false;
 
 const field =
-  "rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-primary";
+  "rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/50";
 const one = (v: string | string[] | undefined) =>
   (Array.isArray(v) ? v[0] : v)?.trim() || undefined;
 // Tanggal valid "YYYY-MM-DD" saja; input lain diabaikan (pakai default).
