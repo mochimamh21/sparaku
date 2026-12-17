@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { Button, buttonClass } from "@/components/ui/Button";
+import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { saveTransaction, type TransactionFormState } from "@/features/transactions/actions";
 import { TX_META } from "@/features/transactions/transaction-meta";
 import type { Category, Transaction, TransactionType, Wallet } from "@/types";
@@ -61,14 +62,10 @@ export function TransactionForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className={labelCls} htmlFor="amount">Nominal (Rp)</label>
-          <input
+          <CurrencyInput
             id="amount"
             name="amount"
-            type="number"
-            min="1"
-            step="1"
-            inputMode="numeric"
-            defaultValue={transaction?.amount ?? ""}
+            defaultValue={transaction?.amount}
             className={field}
           />
           {err.amount && <p className={errCls}>{err.amount}</p>}

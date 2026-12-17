@@ -1,6 +1,7 @@
 import type {
   Budget,
   BudgetInput,
+  BudgetStatus,
   BudgetView,
   CashFlowPoint,
   Category,
@@ -16,321 +17,509 @@ import type {
   WalletInput,
   WalletWithBalance,
 } from "@/types";
-import { currentMonthRange, lastMonths, monthBounds, todayJakarta } from "@/utils/date";
+import { currentMonthRange, lastMonths, monthBounds } from "@/utils/date";
+import { createClient } from "@/lib/supabase/server";
 import {
   computePeriodSummary,
   computeTotalBalance,
   computeWalletBalance,
 } from "./balance";
-import {
-  budgets,
-  categories,
-  newBudgetId,
-  newCategoryId,
-  newTransactionId,
-  newWalletId,
-  transactions,
-  wallets,
-} from "./fixtures";
 
 /*
-  Service layer — satu-satunya pintu data untuk UI (FRONTEND §5 feature/service
-  separation). Fungsi sengaja async agar signature-nya identik dengan versi
-  Supabase nanti; saat itu, hanya isi file ini yang berubah (query user-scoped
-  + RLS), sedangkan halaman yang memanggilnya tidak perlu disentuh.
+  Service layer — satu-satunya pintu data untuk UI (FRONTEND §5). Semua query
+  lewat Supabase PostgREST; RLS men-scope ke pengguna aktif (DATABASE_DESIGN §6),
+  jadi read tak perlu filter user_id manual, tapi insert WAJIB mengisi user_id
+  (policy with check). Business logic (saldo, periode) tetap di ./balance agar
+  satu sumber kebenaran untuk semua halaman.
 
-  shortcut: tulis (create/update/delete) memutasi array in-memory fixtures.
-  State hidup selama satu proses server dan reset saat restart; tidak dibagi
-  antar worker. Cukup untuk fase dummy. Upgrade = Supabase (ganti isi file ini).
+  shortcut: beberapa agregasi (saldo, laporan, cash flow) menarik baris transaksi
+  lalu menghitung di JS — cukup untuk skala keuangan pribadi. Upgrade ke view/
+  RPC SQL bila volume besar dan pola query sudah terukur (DATABASE_DESIGN §7).
 */
 
-const walletName = (id: string | null) =>
-  wallets.find((w) => w.id === id)?.name ?? null;
-const categoryName = (id: string | null) =>
-  categories.find((c) => c.id === id)?.name ?? null;
-const categoryColor = (id: string | null) =>
-  categories.find((c) => c.id === id)?.color ?? null;
+type DB = Awaited<ReturnType<typeof createClient>>;
 
-function toView(t: Transaction): TransactionView {
+const TX_COLS =
+  "id,type,amount,transaction_date,wallet_id,from_wallet_id,to_wallet_id,category_id,description,deleted_at";
+const WALLET_COLS = "id,name,type,opening_balance,currency,is_archived,created_at";
+const CATEGORY_COLS = "id,name,type,icon,color,is_system";
+const BUDGET_COLS = "id,name,amount_limit,period,start_date,end_date,category_id";
+
+interface TxRow {
+  id: string;
+  type: Transaction["type"];
+  amount: number | string;
+  transaction_date: string;
+  wallet_id: string | null;
+  from_wallet_id: string | null;
+  to_wallet_id: string | null;
+  category_id: string | null;
+  description: string | null;
+  deleted_at: string | null;
+}
+interface WalletRow {
+  id: string;
+  name: string;
+  type: Wallet["type"];
+  opening_balance: number | string;
+  currency: string;
+  is_archived: boolean;
+  created_at: string;
+}
+interface CategoryRow {
+  id: string;
+  name: string;
+  type: Category["type"];
+  icon: string | null;
+  color: string | null;
+  is_system: boolean;
+}
+interface BudgetRow {
+  id: string;
+  name: string;
+  amount_limit: number | string;
+  period: "MONTHLY";
+  start_date: string;
+  end_date: string;
+  category_id: string;
+}
+
+const rowToTransaction = (r: TxRow): Transaction => ({
+  id: r.id,
+  type: r.type,
+  amount: Number(r.amount),
+  transactionDate: r.transaction_date,
+  walletId: r.wallet_id,
+  fromWalletId: r.from_wallet_id,
+  toWalletId: r.to_wallet_id,
+  categoryId: r.category_id,
+  description: r.description,
+  deletedAt: r.deleted_at,
+});
+const rowToWallet = (r: WalletRow): Wallet => ({
+  id: r.id,
+  name: r.name,
+  type: r.type,
+  openingBalance: Number(r.opening_balance),
+  currency: "IDR",
+  archived: r.is_archived,
+  createdAt: r.created_at,
+});
+const rowToCategory = (r: CategoryRow): Category => ({
+  id: r.id,
+  name: r.name,
+  type: r.type,
+  icon: r.icon,
+  color: r.color,
+  isSystem: r.is_system,
+});
+const rowToBudget = (r: BudgetRow): Budget => ({
+  id: r.id,
+  name: r.name,
+  amountLimit: Number(r.amount_limit),
+  period: "MONTHLY",
+  startDate: r.start_date,
+  endDate: r.end_date,
+  categoryId: r.category_id,
+});
+
+// Lempar bila query gagal, agar halaman menampilkan error alih-alih data salah.
+function ok<T>(res: { data: T | null; error: { message: string } | null }): T {
+  if (res.error) throw new Error(res.error.message);
+  return (res.data ?? ([] as unknown as T)) as T;
+}
+
+async function requireUserId(supabase: DB): Promise<string> {
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) throw new Error("Sesi pengguna tidak ditemukan.");
+  return data.user.id;
+}
+
+// Peta id→nama wallet dan id→{nama,warna} kategori, untuk menyusun *View di JS.
+async function nameMaps(supabase: DB) {
+  const [w, c] = await Promise.all([
+    supabase.from("wallets").select("id,name"),
+    supabase.from("categories").select("id,name,color"),
+  ]);
+  const wallet = new Map<string, string>((ok(w) as { id: string; name: string }[]).map((r) => [r.id, r.name]));
+  const category = new Map<string, { name: string; color: string | null }>(
+    (ok(c) as { id: string; name: string; color: string | null }[]).map((r) => [r.id, { name: r.name, color: r.color }]),
+  );
+  return { wallet, category };
+}
+
+type Maps = Awaited<ReturnType<typeof nameMaps>>;
+
+function toView(t: Transaction, maps: Maps): TransactionView {
+  const srcId = t.type === "TRANSFER" ? t.fromWalletId : t.walletId;
   return {
     ...t,
-    walletName: walletName(t.type === "TRANSFER" ? t.fromWalletId : t.walletId),
-    toWalletName: t.type === "TRANSFER" ? walletName(t.toWalletId) : null,
-    categoryName: categoryName(t.categoryId),
+    walletName: (srcId && maps.wallet.get(srcId)) || null,
+    toWalletName: t.type === "TRANSFER" ? (t.toWalletId && maps.wallet.get(t.toWalletId)) || null : null,
+    categoryName: (t.categoryId && maps.category.get(t.categoryId)?.name) || null,
   };
 }
 
-const activeSorted = () =>
-  transactions
-    .filter((t) => t.deletedAt === null)
-    .slice()
-    .sort(
-      (a, b) =>
-        b.transactionDate.localeCompare(a.transactionDate) ||
-        b.id.localeCompare(a.id),
-    );
+async function activeTransactionsBetween(supabase: DB, start: string, end: string): Promise<Transaction[]> {
+  const res = await supabase
+    .from("transactions")
+    .select(TX_COLS)
+    .is("deleted_at", null)
+    .gte("transaction_date", start)
+    .lte("transaction_date", end);
+  return (ok(res) as TxRow[]).map(rowToTransaction);
+}
+
+// ---------------- Wallets ----------------
 
 export async function getWallets(): Promise<WalletWithBalance[]> {
-  return wallets
-    .filter((w) => !w.archived)
-    .map((w) => ({ ...w, balance: computeWalletBalance(w, transactions) }));
+  const supabase = await createClient();
+  const [wRes, tRes] = await Promise.all([
+    supabase.from("wallets").select(WALLET_COLS).eq("is_archived", false).order("name"),
+    supabase.from("transactions").select(TX_COLS).is("deleted_at", null),
+  ]);
+  const wallets = (ok(wRes) as WalletRow[]).map(rowToWallet);
+  const txs = (ok(tRes) as TxRow[]).map(rowToTransaction);
+  return wallets.map((w) => ({ ...w, balance: computeWalletBalance(w, txs) }));
 }
 
 export async function getWalletForEdit(id: string): Promise<Wallet | null> {
-  return wallets.find((w) => w.id === id && !w.archived) ?? null;
+  const supabase = await createClient();
+  const res = await supabase
+    .from("wallets")
+    .select(WALLET_COLS)
+    .eq("id", id)
+    .eq("is_archived", false)
+    .maybeSingle();
+  if (res.error) throw new Error(res.error.message);
+  return res.data ? rowToWallet(res.data as WalletRow) : null;
+}
+
+export async function getWalletOptions(): Promise<Wallet[]> {
+  const supabase = await createClient();
+  const res = await supabase.from("wallets").select(WALLET_COLS).eq("is_archived", false).order("name");
+  return (ok(res) as WalletRow[]).map(rowToWallet);
 }
 
 export async function createWallet(input: WalletInput): Promise<void> {
-  wallets.push({
-    id: newWalletId(),
+  const supabase = await createClient();
+  const user_id = await requireUserId(supabase);
+  const { error } = await supabase.from("wallets").insert({
+    user_id,
+    name: input.name,
+    type: input.type,
+    opening_balance: input.openingBalance,
     currency: "IDR",
-    archived: false,
-    createdAt: todayJakarta(),
-    ...input,
   });
+  if (error) throw new Error(error.message);
 }
 
 export async function updateWallet(id: string, input: WalletInput): Promise<void> {
-  const i = wallets.findIndex((w) => w.id === id && !w.archived);
-  if (i !== -1) wallets[i] = { ...wallets[i], ...input };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("wallets")
+    .update({ name: input.name, type: input.type, opening_balance: input.openingBalance })
+    .eq("id", id)
+    .eq("is_archived", false);
+  if (error) throw new Error(error.message);
 }
 
-// Arsip = soft delete untuk wallet: dikecualikan dari saldo & daftar aktif.
+// Arsip = soft delete wallet (dikecualikan dari saldo & daftar aktif).
 export async function archiveWallet(id: string): Promise<void> {
-  const w = wallets.find((w) => w.id === id);
-  if (w) w.archived = true;
+  const supabase = await createClient();
+  const { error } = await supabase.from("wallets").update({ is_archived: true }).eq("id", id);
+  if (error) throw new Error(error.message);
 }
 
-function matchesFilter(t: Transaction, f: TransactionFilter): boolean {
-  if (f.type && t.type !== f.type) return false;
-  if (f.categoryId && t.categoryId !== f.categoryId) return false;
-  if (f.month && !t.transactionDate.startsWith(f.month)) return false;
-  if (f.walletId && ![t.walletId, t.fromWalletId, t.toWalletId].includes(f.walletId)) return false;
-  if (f.q && !(t.description ?? "").toLowerCase().includes(f.q.toLowerCase())) return false;
-  return true;
-}
-
-export async function getTransactions(
-  filter: TransactionFilter = {},
-): Promise<TransactionView[]> {
-  return activeSorted()
-    .filter((t) => matchesFilter(t, filter))
-    .map(toView);
-}
-
-export async function getRecentTransactions(limit = 6): Promise<TransactionView[]> {
-  return activeSorted().slice(0, limit).map(toView);
-}
-
-export async function getTransaction(id: string): Promise<Transaction | null> {
-  return transactions.find((t) => t.id === id && t.deletedAt === null) ?? null;
-}
-
-// Pilihan untuk form. Kategori dikembalikan utuh; form menyaring per jenis.
-export async function getWalletOptions(): Promise<Wallet[]> {
-  return wallets.filter((w) => !w.archived);
-}
+// ---------------- Categories ----------------
 
 export async function getCategoryOptions(): Promise<Category[]> {
-  return categories.slice();
+  const supabase = await createClient();
+  const res = await supabase.from("categories").select(CATEGORY_COLS).order("type").order("name");
+  return (ok(res) as CategoryRow[]).map(rowToCategory);
 }
 
-// Daftar kategori untuk halaman Kategori: income dulu, lalu urut nama.
 export async function getCategories(): Promise<Category[]> {
-  return categories
-    .slice()
-    .sort(
-      (a, b) =>
-        a.type.localeCompare(b.type) || a.name.localeCompare(b.name, "id"),
-    );
+  return getCategoryOptions();
 }
 
 export async function getCategoryForEdit(id: string): Promise<Category | null> {
-  return categories.find((c) => c.id === id) ?? null;
+  const supabase = await createClient();
+  const res = await supabase.from("categories").select(CATEGORY_COLS).eq("id", id).maybeSingle();
+  if (res.error) throw new Error(res.error.message);
+  return res.data ? rowToCategory(res.data as CategoryRow) : null;
 }
 
 export async function createCategory(input: CategoryInput): Promise<void> {
-  categories.push({ id: newCategoryId(), isSystem: false, ...input });
+  const supabase = await createClient();
+  const user_id = await requireUserId(supabase);
+  const { error } = await supabase.from("categories").insert({
+    user_id,
+    name: input.name,
+    type: input.type,
+    icon: input.icon,
+    color: input.color,
+    is_system: false,
+  });
+  if (error) throw new Error(error.message);
 }
 
-// Hanya kategori buatan pengguna yang bisa diubah (DATABASE_DESIGN §4.3).
+// Hanya kategori pengguna yang bisa diubah (RLS + is_system=false).
 export async function updateCategory(id: string, input: CategoryInput): Promise<void> {
-  const i = categories.findIndex((c) => c.id === id && !c.isSystem);
-  if (i !== -1) categories[i] = { ...categories[i], ...input };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("categories")
+    .update({ name: input.name, type: input.type, icon: input.icon, color: input.color })
+    .eq("id", id)
+    .eq("is_system", false);
+  if (error) throw new Error(error.message);
 }
 
 // Hapus kategori pengguna; transaksi yang memakainya jadi tanpa kategori
-// (keputusan #3: income/expense boleh tanpa kategori) — seperti FK on delete set null.
+// (keputusan #3) — tak ada FK, jadi null-kan manual dulu.
 export async function deleteCategory(id: string): Promise<void> {
-  const i = categories.findIndex((c) => c.id === id && !c.isSystem);
-  if (i === -1) return;
-  categories.splice(i, 1);
-  for (const t of transactions) {
-    if (t.categoryId === id) t.categoryId = null;
+  const supabase = await createClient();
+  const nulled = await supabase.from("transactions").update({ category_id: null }).eq("category_id", id);
+  if (nulled.error) throw new Error(nulled.error.message);
+  const { error } = await supabase.from("categories").delete().eq("id", id).eq("is_system", false);
+  if (error) throw new Error(error.message);
+}
+
+// ---------------- Transactions ----------------
+
+export async function getTransactions(filter: TransactionFilter = {}): Promise<TransactionView[]> {
+  const supabase = await createClient();
+  let q = supabase.from("transactions").select(TX_COLS).is("deleted_at", null);
+  if (filter.type) q = q.eq("type", filter.type);
+  if (filter.categoryId) q = q.eq("category_id", filter.categoryId);
+  if (filter.month) {
+    const { start, end } = monthBounds(filter.month);
+    q = q.gte("transaction_date", start).lte("transaction_date", end);
   }
+  if (filter.walletId) {
+    q = q.or(
+      `wallet_id.eq.${filter.walletId},from_wallet_id.eq.${filter.walletId},to_wallet_id.eq.${filter.walletId}`,
+    );
+  }
+  if (filter.q) q = q.ilike("description", `%${filter.q}%`);
+  const ordered = q.order("transaction_date", { ascending: false }).order("id", { ascending: false });
+
+  const [rows, maps] = await Promise.all([ordered, nameMaps(supabase)]);
+  return (ok(rows) as TxRow[]).map((r) => toView(rowToTransaction(r), maps));
+}
+
+export async function getRecentTransactions(limit = 6): Promise<TransactionView[]> {
+  const supabase = await createClient();
+  const [rows, maps] = await Promise.all([
+    supabase
+      .from("transactions")
+      .select(TX_COLS)
+      .is("deleted_at", null)
+      .order("transaction_date", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(limit),
+    nameMaps(supabase),
+  ]);
+  return (ok(rows) as TxRow[]).map((r) => toView(rowToTransaction(r), maps));
+}
+
+export async function getTransaction(id: string): Promise<Transaction | null> {
+  const supabase = await createClient();
+  const res = await supabase.from("transactions").select(TX_COLS).eq("id", id).is("deleted_at", null).maybeSingle();
+  if (res.error) throw new Error(res.error.message);
+  return res.data ? rowToTransaction(res.data as TxRow) : null;
+}
+
+function toInsert(input: TransactionInput, user_id: string) {
+  return {
+    user_id,
+    type: input.type,
+    amount: input.amount,
+    transaction_date: input.transactionDate,
+    wallet_id: input.walletId,
+    from_wallet_id: input.fromWalletId,
+    to_wallet_id: input.toWalletId,
+    category_id: input.categoryId,
+    description: input.description,
+  };
 }
 
 export async function createTransaction(input: TransactionInput): Promise<void> {
-  transactions.push({ id: newTransactionId(), deletedAt: null, ...input });
+  const supabase = await createClient();
+  const user_id = await requireUserId(supabase);
+  const { error } = await supabase.from("transactions").insert(toInsert(input, user_id));
+  if (error) throw new Error(error.message);
 }
 
-export async function updateTransaction(
-  id: string,
-  input: TransactionInput,
-): Promise<void> {
-  const i = transactions.findIndex((t) => t.id === id && t.deletedAt === null);
-  if (i !== -1) transactions[i] = { ...transactions[i], ...input };
+export async function updateTransaction(id: string, input: TransactionInput): Promise<void> {
+  const supabase = await createClient();
+  const { user_id: _omit, ...fields } = toInsert(input, "");
+  void _omit;
+  const { error } = await supabase.from("transactions").update(fields).eq("id", id).is("deleted_at", null);
+  if (error) throw new Error(error.message);
 }
 
-// Soft delete (keputusan #1): tandai deletedAt, jangan hapus baris.
+// Soft delete (keputusan #1): isi deleted_at, jangan hapus baris.
 export async function deleteTransaction(id: string): Promise<void> {
-  const t = transactions.find((t) => t.id === id);
-  if (t) t.deletedAt = new Date().toISOString();
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("transactions")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", id)
+    .is("deleted_at", null);
+  if (error) throw new Error(error.message);
 }
 
-// Seri arus kas bersih per bulan (net = income - expense, transfer dikecualikan).
+// ---------------- Cash flow & reports ----------------
+
 export async function getCashFlowSeries(months = 6): Promise<CashFlowPoint[]> {
-  return lastMonths(months).map(({ start, end, short }) => {
-    const p = computePeriodSummary(transactions, start, end);
-    return { label: short, income: p.income, expense: p.expense, net: p.netCashFlow };
+  const supabase = await createClient();
+  const ms = lastMonths(months);
+  const txs = await activeTransactionsBetween(supabase, ms[0].start, ms[ms.length - 1].end);
+  return ms.map((m) => {
+    const p = computePeriodSummary(txs, m.start, m.end);
+    return { label: m.short, income: p.income, expense: p.expense, net: p.netCashFlow };
   });
 }
 
-// Transaksi aktif pada rentang tanggal [start, end] inklusif (tanggal transaksi,
-// bukan created-at — BUSINESS_LOGIC §10.2). Untuk ekspor CSV laporan.
-export async function getTransactionsBetween(
-  start: string,
-  end: string,
-): Promise<TransactionView[]> {
-  return activeSorted()
-    .filter((t) => t.transactionDate >= start && t.transactionDate <= end)
-    .map(toView);
+export async function getTransactionsBetween(start: string, end: string): Promise<TransactionView[]> {
+  const supabase = await createClient();
+  const [txs, maps] = await Promise.all([activeTransactionsBetween(supabase, start, end), nameMaps(supabase)]);
+  return txs
+    .slice()
+    .sort((a, b) => b.transactionDate.localeCompare(a.transactionDate) || b.id.localeCompare(a.id))
+    .map((t) => toView(t, maps));
 }
 
-// Laporan pada rentang [start, end] inklusif. Income/expense/net dari
-// computePeriodSummary (transfer dikecualikan), breakdown = Σ EXPENSE per kategori.
-// Keduanya memakai himpunan transaksi yang sama, jadi total breakdown = expense
-// ringkasan (BUSINESS_LOGIC §10.2 rekonsiliasi).
 export async function getReport(start: string, end: string): Promise<ReportData> {
-  const p = computePeriodSummary(transactions, start, end);
+  const supabase = await createClient();
+  const [txs, maps] = await Promise.all([activeTransactionsBetween(supabase, start, end), nameMaps(supabase)]);
+  const p = computePeriodSummary(txs, start, end);
+
   const byId = new Map<string | null, number>();
-  for (const t of transactions) {
-    if (
-      t.deletedAt === null &&
-      t.type === "EXPENSE" &&
-      t.transactionDate >= start &&
-      t.transactionDate <= end
-    ) {
-      byId.set(t.categoryId, (byId.get(t.categoryId) ?? 0) + t.amount);
-    }
+  for (const t of txs) {
+    if (t.type === "EXPENSE") byId.set(t.categoryId, (byId.get(t.categoryId) ?? 0) + t.amount);
   }
   const expenseByCategory: CategorySlice[] = [...byId.entries()]
     .map(([categoryId, total]) => ({
       categoryId,
-      name: categoryName(categoryId) ?? "Tanpa kategori",
-      color: categoryColor(categoryId),
+      name: (categoryId && maps.category.get(categoryId)?.name) || "Tanpa kategori",
+      color: (categoryId && maps.category.get(categoryId)?.color) || null,
       total,
       percent: p.expense > 0 ? Math.round((total / p.expense) * 100) : 0,
     }))
     .sort((a, b) => b.total - a.total);
+
   return { income: p.income, expense: p.expense, net: p.netCashFlow, expenseByCategory };
 }
 
-// shortcut: ambang "mendekati" 80% — tak ditetapkan BUSINESS_LOGIC (§8.2 hanya
-// definisikan persen & over-budget). Jadikan konfigurasi bila produk minta angka lain.
+// ---------------- Budgets ----------------
+
+// shortcut: ambang "mendekati" 80% — tak ditetapkan BUSINESS_LOGIC §8.2.
 const BUDGET_WARN = 0.8;
 
-// Realisasi = Σ EXPENSE aktif pada kategori & periode budget (BUSINESS_LOGIC §8.2).
-function budgetSpent(b: Budget): number {
-  return transactions.reduce(
-    (s, t) =>
-      t.deletedAt === null &&
-      t.type === "EXPENSE" &&
-      t.categoryId === b.categoryId &&
-      t.transactionDate >= b.startDate &&
-      t.transactionDate <= b.endDate
-        ? s + t.amount
-        : s,
-    0,
-  );
-}
-
-function toBudgetView(b: Budget): BudgetView {
-  const spent = budgetSpent(b);
+function toBudgetView(b: Budget, spent: number, categoryName: string | null): BudgetView {
   const percent = b.amountLimit > 0 ? Math.round((spent / b.amountLimit) * 100) : 0;
-  const status =
+  const status: BudgetStatus =
     spent > b.amountLimit ? "melewati" : spent >= BUDGET_WARN * b.amountLimit ? "mendekati" : "aman";
-  return {
-    ...b,
-    categoryName: categoryName(b.categoryId),
-    spent,
-    remaining: b.amountLimit - spent,
-    percent,
-    status,
-  };
+  return { ...b, categoryName, spent, remaining: b.amountLimit - spent, percent, status };
 }
 
-// Budget pada satu periode (default bulan berjalan), terurut realisasi tertinggi.
 export async function getBudgets(month?: string): Promise<BudgetView[]> {
+  const supabase = await createClient();
   const ym = month ?? currentMonthRange().start.slice(0, 7);
-  return budgets
-    .filter((b) => b.startDate.startsWith(ym))
-    .map(toBudgetView)
+  const { start, end } = monthBounds(ym);
+
+  const [bRes, expRes, maps] = await Promise.all([
+    supabase.from("budgets").select(BUDGET_COLS).eq("start_date", start),
+    supabase
+      .from("transactions")
+      .select("amount,category_id")
+      .eq("type", "EXPENSE")
+      .is("deleted_at", null)
+      .gte("transaction_date", start)
+      .lte("transaction_date", end),
+    nameMaps(supabase),
+  ]);
+
+  const spentByCat = new Map<string, number>();
+  for (const t of ok(expRes) as { amount: number | string; category_id: string | null }[]) {
+    if (t.category_id) spentByCat.set(t.category_id, (spentByCat.get(t.category_id) ?? 0) + Number(t.amount));
+  }
+
+  return (ok(bRes) as BudgetRow[])
+    .map(rowToBudget)
+    .map((b) => toBudgetView(b, spentByCat.get(b.categoryId) ?? 0, maps.category.get(b.categoryId)?.name ?? null))
     .sort((a, b) => b.percent - a.percent);
 }
 
 export async function getBudgetForEdit(id: string): Promise<Budget | null> {
-  return budgets.find((b) => b.id === id) ?? null;
+  const supabase = await createClient();
+  const res = await supabase.from("budgets").select(BUDGET_COLS).eq("id", id).maybeSingle();
+  if (res.error) throw new Error(res.error.message);
+  return res.data ? rowToBudget(res.data as BudgetRow) : null;
 }
 
 // true jika sudah ada budget untuk kategori+periode ini (keputusan #5), kecuali exceptId.
-export async function budgetExists(
-  categoryId: string,
-  startDate: string,
-  exceptId?: string,
-): Promise<boolean> {
-  return budgets.some(
-    (b) => b.categoryId === categoryId && b.startDate === startDate && b.id !== exceptId,
-  );
+export async function budgetExists(categoryId: string, startDate: string, exceptId?: string): Promise<boolean> {
+  const supabase = await createClient();
+  let q = supabase.from("budgets").select("id").eq("category_id", categoryId).eq("start_date", startDate);
+  if (exceptId) q = q.neq("id", exceptId);
+  return (ok(await q) as { id: string }[]).length > 0;
 }
 
 export async function createBudget(input: BudgetInput): Promise<void> {
+  const supabase = await createClient();
+  const user_id = await requireUserId(supabase);
   const { start, end } = monthBounds(input.month);
-  budgets.push({
-    id: newBudgetId(),
+  const { error } = await supabase.from("budgets").insert({
+    user_id,
     name: input.name,
-    amountLimit: input.amountLimit,
+    amount_limit: input.amountLimit,
+    category_id: input.categoryId,
     period: "MONTHLY",
-    startDate: start,
-    endDate: end,
-    categoryId: input.categoryId,
+    start_date: start,
+    end_date: end,
   });
+  if (error) throw new Error(error.message);
 }
 
 export async function updateBudget(id: string, input: BudgetInput): Promise<void> {
-  const i = budgets.findIndex((b) => b.id === id);
-  if (i === -1) return;
+  const supabase = await createClient();
   const { start, end } = monthBounds(input.month);
-  budgets[i] = {
-    ...budgets[i],
-    name: input.name,
-    amountLimit: input.amountLimit,
-    categoryId: input.categoryId,
-    startDate: start,
-    endDate: end,
-  };
+  const { error } = await supabase
+    .from("budgets")
+    .update({
+      name: input.name,
+      amount_limit: input.amountLimit,
+      category_id: input.categoryId,
+      start_date: start,
+      end_date: end,
+    })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
 }
 
 export async function deleteBudget(id: string): Promise<void> {
-  const i = budgets.findIndex((b) => b.id === id);
-  if (i !== -1) budgets.splice(i, 1);
+  const supabase = await createClient();
+  const { error } = await supabase.from("budgets").delete().eq("id", id);
+  if (error) throw new Error(error.message);
 }
 
+// ---------------- Dashboard ----------------
+
 export async function getDashboardSummary(): Promise<DashboardSummary> {
+  const supabase = await createClient();
   const { start, end, label } = currentMonthRange();
-  const period = computePeriodSummary(transactions, start, end);
+  const [wRes, tRes] = await Promise.all([
+    supabase.from("wallets").select(WALLET_COLS).eq("is_archived", false),
+    supabase.from("transactions").select(TX_COLS).is("deleted_at", null),
+  ]);
+  const wallets = (ok(wRes) as WalletRow[]).map(rowToWallet);
+  const txs = (ok(tRes) as TxRow[]).map(rowToTransaction);
+  const period = computePeriodSummary(txs, start, end);
   return {
-    totalBalance: computeTotalBalance(wallets, transactions),
+    totalBalance: computeTotalBalance(wallets, txs),
     income: period.income,
     expense: period.expense,
     netCashFlow: period.netCashFlow,

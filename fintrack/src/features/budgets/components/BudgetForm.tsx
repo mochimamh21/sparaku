@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { Button, buttonClass } from "@/components/ui/Button";
+import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { saveBudget, type BudgetFormState } from "@/features/budgets/actions";
 import type { Budget, Category } from "@/types";
 
@@ -74,14 +75,10 @@ export function BudgetForm({
 
       <div>
         <label className={labelCls} htmlFor="amountLimit">Batas anggaran (Rp)</label>
-        <input
+        <CurrencyInput
           id="amountLimit"
           name="amountLimit"
-          type="number"
-          min="1"
-          step="1"
-          inputMode="numeric"
-          defaultValue={budget?.amountLimit ?? ""}
+          defaultValue={budget?.amountLimit}
           className={field}
         />
         {err.amountLimit && <p className={errCls}>{err.amountLimit}</p>}

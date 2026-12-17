@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { Button, buttonClass } from "@/components/ui/Button";
+import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { saveWallet, type WalletFormState } from "@/features/wallets/actions";
 import { TYPE_LABEL, WALLET_TYPES } from "@/features/wallets/wallet-meta";
 import type { Wallet, WalletType } from "@/types";
@@ -62,13 +63,9 @@ export function WalletForm({ wallet }: { wallet?: Wallet }) {
 
       <div>
         <label className={labelCls} htmlFor="openingBalance">Saldo awal (Rp)</label>
-        <input
+        <CurrencyInput
           id="openingBalance"
           name="openingBalance"
-          type="number"
-          min="0"
-          step="1"
-          inputMode="numeric"
           defaultValue={wallet?.openingBalance ?? 0}
           className={field}
         />
