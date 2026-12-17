@@ -4,9 +4,9 @@ import { ForgotPasswordForm } from "@/features/auth/components/ForgotPasswordFor
 export default function ForgotPasswordPage() {
   return (
     <>
-      <div>
-        <h1 className="text-lg font-bold text-ink">Lupa password</h1>
-        <p className="text-sm text-ink-soft">Kirim tautan reset ke email kamu.</p>
+      <div className="text-center">
+        <h1 className="text-2xl font-bold text-ink">Lupa password</h1>
+        <p className="mt-1 text-sm text-ink-soft">Kirim tautan reset ke email kamu.</p>
       </div>
 
       <ForgotPasswordForm />

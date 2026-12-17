@@ -7,8 +7,14 @@ import type {
   Category,
   CategoryInput,
   CategorySlice,
+  Contribution,
+  ContributionInput,
   DashboardSummary,
   ReportData,
+  SavingsGoal,
+  SavingsGoalDetail,
+  SavingsGoalInput,
+  SavingsGoalView,
   Transaction,
   TransactionFilter,
   TransactionInput,
@@ -44,6 +50,7 @@ const TX_COLS =
 const WALLET_COLS = "id,name,type,opening_balance,currency,is_archived,created_at";
 const CATEGORY_COLS = "id,name,type,icon,color,is_system";
 const BUDGET_COLS = "id,name,amount_limit,period,start_date,end_date,category_id";
+const SAVINGS_COLS = "id,name,target_amount,target_date,icon";
 
 interface TxRow {
   id: string;
@@ -121,6 +128,21 @@ const rowToBudget = (r: BudgetRow): Budget => ({
   startDate: r.start_date,
   endDate: r.end_date,
   categoryId: r.category_id,
+});
+
+interface SavingsGoalRow {
+  id: string;
+  name: string;
+  target_amount: number | string;
+  target_date: string | null;
+  icon: string | null;
+}
+const rowToSavingsGoal = (r: SavingsGoalRow): SavingsGoal => ({
+  id: r.id,
+  name: r.name,
+  targetAmount: Number(r.target_amount),
+  targetDate: r.target_date,
+  icon: r.icon,
 });
 
 // Lempar bila query gagal, agar halaman menampilkan error alih-alih data salah.
@@ -525,4 +547,108 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
     netCashFlow: period.netCashFlow,
     periodLabel: label,
   };
+}
+
+// ---------------- Target Tabungan ----------------
+
+function toSavingsView(goal: SavingsGoal, saved: number): SavingsGoalView {
+  const remaining = Math.max(0, goal.targetAmount - saved);
+  const percent = goal.targetAmount > 0 ? Math.round((saved / goal.targetAmount) * 100) : 0;
+  return { ...goal, saved, remaining, percent };
+}
+
+export async function getSavingsGoals(): Promise<SavingsGoalView[]> {
+  const supabase = await createClient();
+  const [gRes, cRes] = await Promise.all([
+    supabase.from("savings_goals").select(SAVINGS_COLS).order("created_at", { ascending: true }),
+    supabase.from("savings_contributions").select("goal_id,amount"),
+  ]);
+
+  const savedByGoal = new Map<string, number>();
+  for (const c of ok(cRes) as { goal_id: string; amount: number | string }[]) {
+    savedByGoal.set(c.goal_id, (savedByGoal.get(c.goal_id) ?? 0) + Number(c.amount));
+  }
+
+  return (ok(gRes) as SavingsGoalRow[])
+    .map(rowToSavingsGoal)
+    .map((g) => toSavingsView(g, savedByGoal.get(g.id) ?? 0));
+}
+
+export async function getSavingsGoalDetail(id: string): Promise<SavingsGoalDetail | null> {
+  const supabase = await createClient();
+  const [gRes, cRes] = await Promise.all([
+    supabase.from("savings_goals").select(SAVINGS_COLS).eq("id", id).maybeSingle(),
+    supabase
+      .from("savings_contributions")
+      .select("id,amount,contribution_date,note")
+      .eq("goal_id", id)
+      .order("contribution_date", { ascending: false })
+      .order("created_at", { ascending: false }),
+  ]);
+  if (gRes.error) throw new Error(gRes.error.message);
+  if (!gRes.data) return null;
+
+  const contributions = (
+    ok(cRes) as { id: string; amount: number | string; contribution_date: string; note: string | null }[]
+  ).map((c): Contribution => ({
+    id: c.id,
+    amount: Number(c.amount),
+    date: c.contribution_date,
+    note: c.note,
+  }));
+  const saved = contributions.reduce((s, c) => s + c.amount, 0);
+
+  return { goal: toSavingsView(rowToSavingsGoal(gRes.data as SavingsGoalRow), saved), contributions };
+}
+
+export async function getSavingsGoalForEdit(id: string): Promise<SavingsGoal | null> {
+  const supabase = await createClient();
+  const res = await supabase.from("savings_goals").select(SAVINGS_COLS).eq("id", id).maybeSingle();
+  if (res.error) throw new Error(res.error.message);
+  return res.data ? rowToSavingsGoal(res.data as SavingsGoalRow) : null;
+}
+
+export async function createSavingsGoal(input: SavingsGoalInput): Promise<void> {
+  const supabase = await createClient();
+  const user_id = await requireUserId(supabase);
+  const { error } = await supabase.from("savings_goals").insert({
+    user_id,
+    name: input.name,
+    target_amount: input.targetAmount,
+    target_date: input.targetDate,
+    icon: input.icon,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function updateSavingsGoal(id: string, input: SavingsGoalInput): Promise<void> {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("savings_goals")
+    .update({
+      name: input.name,
+      target_amount: input.targetAmount,
+      target_date: input.targetDate,
+      icon: input.icon,
+    })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+export async function deleteSavingsGoal(id: string): Promise<void> {
+  const supabase = await createClient();
+  const { error } = await supabase.from("savings_goals").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+export async function addContribution(input: ContributionInput): Promise<void> {
+  const supabase = await createClient();
+  const user_id = await requireUserId(supabase);
+  const { error } = await supabase.from("savings_contributions").insert({
+    user_id,
+    goal_id: input.goalId,
+    amount: input.amount,
+    note: input.note,
+  });
+  if (error) throw new Error(error.message);
 }

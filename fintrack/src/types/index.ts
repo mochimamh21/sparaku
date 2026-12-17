@@ -131,6 +131,46 @@ export interface BudgetView extends Budget {
   status: BudgetStatus;
 }
 
+export interface SavingsGoal {
+  id: string;
+  name: string;
+  targetAmount: number;
+  targetDate: string | null; // YYYY-MM-DD, tenggat opsional
+  icon: string | null; // kunci ikon Asset
+}
+
+// Data target dari form. targetDate kosong = tanpa tenggat.
+export interface SavingsGoalInput {
+  name: string;
+  targetAmount: number;
+  targetDate: string | null;
+  icon: string | null;
+}
+
+export interface SavingsGoalView extends SavingsGoal {
+  saved: number; // SUM kontribusi
+  remaining: number; // target - terkumpul (minimal 0)
+  percent: number; // terkumpul/target × 100, dibulatkan (maks 100 utk bar)
+}
+
+export interface ContributionInput {
+  goalId: string;
+  amount: number;
+  note: string | null;
+}
+
+export interface Contribution {
+  id: string;
+  amount: number;
+  date: string; // YYYY-MM-DD
+  note: string | null;
+}
+
+export interface SavingsGoalDetail {
+  goal: SavingsGoalView;
+  contributions: Contribution[]; // terbaru dulu
+}
+
 export interface CashFlowPoint {
   label: string; // nama bulan singkat, mis. "Des"
   income: number;

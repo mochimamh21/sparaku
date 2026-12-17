@@ -53,8 +53,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
         {/* Kanan: kartu form */}
         <section className="flex flex-col justify-center gap-6 rounded-card border border-border bg-surface p-8 shadow-[0_8px_30px_rgba(15,23,42,0.045)]">
-          <div className="flex items-center gap-2 lg:hidden">
-            <Image src="/assets/icons/01_logo_sparaku.png" alt="" width={32} height={32} className="size-8 object-contain" priority />
+          <div className="flex flex-col items-center gap-2">
+            <Image src="/assets/icons/01_logo_sparaku.png" alt="" width={48} height={48} className="size-12 object-contain" priority />
             <span className="text-xl font-bold text-ink">Sparáku</span>
           </div>
           {children}
