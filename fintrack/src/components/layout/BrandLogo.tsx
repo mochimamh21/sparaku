@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 
-// Lockup merek: maskot FinTrack + wordmark, tautan ke dashboard.
-// alt="" karena dekoratif di samping teks "FinTrack" (hindari ganda bagi pembaca layar).
+// Lockup merek: maskot Sparáku + wordmark, tautan ke dashboard.
+// alt="" karena dekoratif di samping teks "Sparáku" (hindari ganda bagi pembaca layar).
 export function BrandLogo() {
   return (
     <Link
@@ -17,7 +17,7 @@ export function BrandLogo() {
         className="size-7"
         priority
       />
-      <span className="text-lg font-bold text-ink">FinTrack</span>
+      <span className="text-lg font-bold text-ink">Sparáku</span>
     </Link>
   );
 }

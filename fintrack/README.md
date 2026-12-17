@@ -1,4 +1,4 @@
-# FinTrack
+# Sparáku
 
 Aplikasi pencatat keuangan pribadi. Next.js (App Router) + TypeScript + Tailwind v4.
 Spesifikasi lengkap ada di `../FinTrack_Dokumentasi`.
@@ -8,7 +8,7 @@ Spesifikasi lengkap ada di `../FinTrack_Dokumentasi`.
 Backend asli (Supabase, auth) **belum** dipasang. Aplikasi berjalan di atas data
 contoh in-memory supaya UI bisa dibangun dan dinilai lebih dulu. Yang sudah jadi:
 
-- App shell (sidebar, topbar, bottom nav mobile) + design token FinTrack.
+- App shell (sidebar, topbar, bottom nav mobile) + design token Sparáku.
 - Halaman **Dashboard**: total saldo, ringkasan income/expense/net bulan berjalan,
   transaksi terbaru, ikhtisar wallet, grafik **arus kas bersih 6 bulan** (SVG
   diverging, tanpa dependensi), dan **empty-state** saat belum ada transaksi.
@@ -31,10 +31,11 @@ Item menu yang belum siap ditampilkan sebagai "Segera".
 pnpm install
 pnpm dev          # http://localhost:3000
 pnpm build        # build produksi (typecheck + lint)
-pnpm dlx tsx src/lib/data/balance.check.ts     # self-check logika saldo
-pnpm dlx tsx src/lib/data/mutations.check.ts   # self-check create/update/delete
-pnpm dlx tsx src/features/dashboard/charts.check.tsx  # self-check seri + chart
+pnpm test         # suite self-check (saldo, mutasi, filter, budget, laporan, validasi) via node:test + tsx
 ```
+
+Tiap berkas `*.check.ts(x)` adalah satu test; jalankan satu saja dengan
+`pnpm exec tsx <path>`.
 
 ## Titik tukar ke Supabase
 

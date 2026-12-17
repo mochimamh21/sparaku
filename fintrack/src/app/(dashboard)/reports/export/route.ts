@@ -32,7 +32,7 @@ export async function GET(request: Request) {
   return new Response("﻿" + csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="fintrack-laporan-${start}_${end}.csv"`,
+      "Content-Disposition": `attachment; filename="sparaku-laporan-${start}_${end}.csv"`,
     },
   });
 }

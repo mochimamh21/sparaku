@@ -11,7 +11,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "FinTrack",
+  title: "Sparáku",
   description: "Pencatat keuangan pribadi — Next.js + Supabase",
 };
 

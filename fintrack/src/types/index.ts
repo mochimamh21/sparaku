@@ -1,4 +1,4 @@
-// Model domain FinTrack. Dicocokkan dengan DATABASE_DESIGN.md §4:
+// Model domain Sparáku. Dicocokkan dengan DATABASE_DESIGN.md §4:
 // enum, nullability, dan aturan bentuk data transaksi per jenis.
 
 export type WalletType = "CASH" | "BANK" | "E_WALLET" | "OTHER";
