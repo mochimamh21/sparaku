@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { type ReactNode, useActionState, useState } from "react";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { saveWallet, type WalletFormState } from "@/features/wallets/actions";
@@ -14,9 +14,22 @@ const field =
 const labelCls = "mb-1 block text-sm font-medium text-ink";
 const errCls = "mt-1 text-xs text-expense";
 
-export function WalletForm({ wallet }: { wallet?: Wallet }) {
+type WalletAction = (prev: WalletFormState, data: FormData) => Promise<WalletFormState>;
+
+export function WalletForm({
+  wallet,
+  action: formAction = saveWallet,
+  submitLabel = "Simpan",
+  cancel,
+}: {
+  wallet?: Wallet;
+  action?: WalletAction;
+  submitLabel?: string;
+  // ReactNode menggantikan tombol "Batal"; undefined = default link ke /wallets.
+  cancel?: ReactNode;
+}) {
   const [state, action, pending] = useActionState<WalletFormState, FormData>(
-    saveWallet,
+    formAction,
     {},
   );
   const [type, setType] = useState<WalletType>(wallet?.type ?? "CASH");
@@ -80,9 +93,13 @@ export function WalletForm({ wallet }: { wallet?: Wallet }) {
 
       <div className="flex items-center gap-2 pt-2">
         <Button type="submit" disabled={pending}>
-          {pending ? "Menyimpan…" : "Simpan"}
+          {pending ? "Menyimpan…" : submitLabel}
         </Button>
-        <Link href="/wallets" className={buttonClass("ghost")}>Batal</Link>
+        {cancel === undefined ? (
+          <Link href="/wallets" className={buttonClass("ghost")}>Batal</Link>
+        ) : (
+          cancel
+        )}
       </div>
     </form>
   );

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { buttonClass } from "@/components/ui/Button";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -12,6 +13,7 @@ import { WalletOverview } from "@/features/dashboard/components/WalletOverview";
 import {
   getCashFlowSeries,
   getDashboardSummary,
+  getOnboardingCompleted,
   getRecentTransactions,
   getWallets,
 } from "@/lib/data";
@@ -24,6 +26,9 @@ export const instant = false;
 
 export default async function DashboardPage() {
   await connection();
+
+  // User baru (belum selesai onboarding) diarahkan ke alur onboarding.
+  if (!(await getOnboardingCompleted())) redirect("/onboarding");
 
   const [summary, recent, wallets, cashflow] = await Promise.all([
     getDashboardSummary(),

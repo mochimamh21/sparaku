@@ -758,3 +758,22 @@ export async function markNotificationsRead(): Promise<void> {
     .eq("id", user_id);
   if (error) throw new Error(error.message);
 }
+
+export async function getOnboardingCompleted(): Promise<boolean> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("profiles")
+    .select("onboarding_completed_at")
+    .maybeSingle();
+  return Boolean((data as { onboarding_completed_at: string | null } | null)?.onboarding_completed_at);
+}
+
+export async function markOnboardingComplete(): Promise<void> {
+  const supabase = await createClient();
+  const user_id = await requireUserId(supabase);
+  const { error } = await supabase
+    .from("profiles")
+    .update({ onboarding_completed_at: new Date().toISOString() })
+    .eq("id", user_id);
+  if (error) throw new Error(error.message);
+}
