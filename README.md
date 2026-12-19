@@ -15,25 +15,27 @@
 
 </div>
 
+> Kode aplikasi ada di folder [`fintrack/`](fintrack). · The app source lives in [`fintrack/`](fintrack).
+
 ---
 
 ## 📸 Tangkapan Layar · Screenshots
 
 | Dashboard | Transaksi · Transactions |
 |---|---|
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Transactions](docs/screenshots/transactions.png) |
+| ![Dashboard](fintrack/docs/screenshots/dashboard.png) | ![Transactions](fintrack/docs/screenshots/transactions.png) |
 
 | Wallet | Target Tabungan · Savings |
 |---|---|
-| ![Wallets](docs/screenshots/wallets.png) | ![Savings](docs/screenshots/savings.png) |
+| ![Wallets](fintrack/docs/screenshots/wallets.png) | ![Savings](fintrack/docs/screenshots/savings.png) |
 
 | Kategori · Categories | Budget |
 |---|---|
-| ![Categories](docs/screenshots/categories.png) | ![Budgets](docs/screenshots/budgets.png) |
+| ![Categories](fintrack/docs/screenshots/categories.png) | ![Budgets](fintrack/docs/screenshots/budgets.png) |
 
 | Laporan · Reports | Login |
 |---|---|
-| ![Reports](docs/screenshots/reports.png) | ![Login](docs/screenshots/login.png) |
+| ![Reports](fintrack/docs/screenshots/reports.png) | ![Login](fintrack/docs/screenshots/login.png) |
 
 ---
 
@@ -67,16 +69,16 @@ Setiap pengguna hanya bisa mengakses datanya sendiri lewat **Row Level Security 
 
 ### Menjalankan secara lokal
 ```bash
-# kode aplikasi ada di folder ini (fintrack/)
+cd fintrack
 pnpm install
 
-# buat file .env.local berisi:
+# buat fintrack/.env.local berisi:
 # NEXT_PUBLIC_SUPABASE_URL=...
 # NEXT_PUBLIC_SUPABASE_ANON_KEY=...
 
 pnpm dev        # jalan di http://localhost:3000
 ```
-Terapkan migrasi database dari `supabase/migrations/` secara berurutan (lewat Supabase SQL Editor atau CLI).
+Terapkan migrasi database dari `fintrack/supabase/migrations/` secara berurutan (lewat Supabase SQL Editor atau CLI).
 
 Perintah lain: `pnpm build` (build produksi) · `pnpm test` (self-check) · `pnpm lint`.
 
@@ -116,16 +118,16 @@ Each user can only access their own data through database **Row Level Security (
 
 ### Run locally
 ```bash
-# the app lives in this folder (fintrack/)
+cd fintrack
 pnpm install
 
-# create .env.local with:
+# create fintrack/.env.local with:
 # NEXT_PUBLIC_SUPABASE_URL=...
 # NEXT_PUBLIC_SUPABASE_ANON_KEY=...
 
 pnpm dev        # runs at http://localhost:3000
 ```
-Apply the database migrations in `supabase/migrations/` in order (via the Supabase SQL Editor or CLI).
+Apply the database migrations in `fintrack/supabase/migrations/` in order (via the Supabase SQL Editor or CLI).
 
 Other commands: `pnpm build` (production build) · `pnpm test` (self-checks) · `pnpm lint`.
 
